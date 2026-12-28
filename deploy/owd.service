@@ -1,0 +1,26 @@
+[Unit]
+Description=Outlet Wholesale Distributors
+After=network.target
+RequiresMountsFor=/srv/owd/shared/data
+
+[Service]
+User=owd
+Group=owd
+WorkingDirectory=/srv/owd/current
+EnvironmentFile=/srv/owd/shared/production.env
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+Environment=OUTLET_DATA_DIR=/srv/owd/shared/data
+ExecStartPre=/usr/bin/test -d /srv/owd/shared/data
+ExecStart=/srv/owd/runtime/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3188
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+ProtectHome=true
+PrivateTmp=true
+ProtectSystem=full
+MemoryMax=640M
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,6 @@
+outletwholesaledistrubutors.com {
+    reverse_proxy 127.0.0.1:3188
+}
+www.outletwholesaledistrubutors.com {
+    redir https://outletwholesaledistrubutors.com{uri} 308
+}
