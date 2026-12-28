@@ -1,0 +1,105 @@
+* { box-sizing:border-box }
+:root { --pine:#104739; --orange:#ce400e; --line:#e1e6e3; --soft:#f4f6f4; color-scheme:light }
+body { margin:0; color:#162922; font:16px/1.5 'DM Sans Variable',sans-serif }
+a { color:inherit; text-decoration:none }
+a:hover { color:var(--orange) }
+button,input,select,textarea { font:inherit; color:inherit; min-width:0 }
+button { cursor:pointer; background:white; border:1px solid var(--line); border-radius:9px; padding:10px 16px; font-weight:650 }
+button:hover { background:var(--soft) }
+img { display:block; max-width:100%; height:auto }
+svg { flex-shrink:0; stroke-width:1.8 }
+h1,h2,h3,p { margin:0 0 16px }
+h1,h2,h3 { line-height:1.12; letter-spacing:-.04em }
+h1 { font-size:clamp(32px,4vw,48px) }
+h2 { font-size:clamp(25px,2.5vw,34px) }
+.jax-shell { width:min(90%,1320px); margin:auto }
+header { border-bottom:1px solid var(--line); font-size:15px; font-weight:600 }
+header a,.departments button,.section-title a,.jax-btn,.jax-card-add,.benefits a,.caption,.arrows,.arrows button { display:inline-flex; align-items:center; gap:9px }
+.departments { position:relative; border-right:1px solid var(--line); padding-right:24px }
+.departments button { padding:0; border:0; background:transparent }
+.departments svg { width:20px }
+.drawer { position:absolute; top:40px; z-index:5; width:260px; padding:12px; background:white; border-radius:12px; box-shadow:0 14px 50px #15271e25; max-height:62vh; overflow:auto }
+.drawer a { display:block; padding:9px }
+.scrim { position:fixed; inset:0; z-index:4 }
+.home { padding-top:26px }
+.kicker { display:flex; align-items:center; gap:12px; text-transform:uppercase; letter-spacing:.15em; font-size:12px; font-weight:750 }
+.kicker:before { content:""; width:32px; height:3px; background:#ff804b }
+.jax-btn,.jax-card-add { background:var(--pine); color:white; border:0; border-radius:9px; padding:13px 22px; font-weight:650; justify-content:center }
+.jax-btn:hover,.jax-card-add:hover,.mast button:hover { color:white; background:#082e25 }
+.home section+section { margin-top:44px }
+.section-title { margin-bottom:22px }
+.section-title h2 { margin:0 }
+.section-title a { color:var(--pine); font-size:15px; font-weight:700; white-space:nowrap }
+.jax-products { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:22px }
+.checkout-grid aside,.benefits { border:1px solid var(--line); border-radius:16px; overflow:hidden }
+.jax-product-card,.jax-card-body,.stack,.form,footer nav { display:flex; flex-direction:column }
+.jax-card-body { padding:18px; flex:1; gap:12px }
+.jax-card-media img { width:100%; aspect-ratio:1.18; object-fit:cover }
+.jax-card-condition { color:var(--pine); font-size:12px; padding:4px 9px; border-radius:6px; background:#e9f4ed; align-self:flex-start; font-weight:650; margin:0 }
+.jax-card-title { font-size:18px; line-height:1.35; letter-spacing:-.02em; margin:0; overflow-wrap:anywhere }
+.jax-card-price { margin-top:auto; font-size:23px; letter-spacing:-.04em }
+.jax-card-body button { width:100%; padding:10px; font-size:15px }
+.benefits { padding:26px 4%; font-weight:650; color:var(--pine); background:var(--soft) }
+.page-content { padding-block:42px; min-height:52vh; overflow-wrap:anywhere }
+.stack,.form { gap:18px }
+.form { max-width:620px }
+.form label,.controls label { display:grid; gap:6px; font-size:14px; font-weight:600 }
+input,select,textarea { padding:11px; border-radius:8px; border:1px solid #ced8d2; background:white; max-width:100%; font-size:16px; font-weight:400 }
+input[type=number] { width:105px }
+textarea { min-height:100px }
+.controls,.subnav,.line { flex-wrap:wrap; gap:12px }
+.controls { align-items:end; margin:20px 0; background:var(--soft); padding:18px; border-radius:14px }
+.controls label { max-width:100% }
+.controls select { max-width:min(210px,100%) }
+.subnav { margin-bottom:22px; gap:8px }
+.subnav a { border-radius:24px; padding:7px 14px; border:1px solid var(--line); font-size:14px; font-weight:600 }
+.subnav a:hover { background:var(--pine); color:white }
+.inventory-list { display:grid; gap:16px }
+.inventory-list article { flex-direction:row }
+.inventory-list .jax-card-media { width:32% }
+.inventory-list img { height:100% }
+.product-detail,.checkout-grid { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:5%; align-items:start; margin-bottom:40px }
+.photos>a img { width:100%; height:min(55vw,580px); object-fit:contain; background:var(--soft); border-radius:18px }
+.photos>div { display:flex; overflow:auto; gap:8px; margin-top:12px }
+.photos button { padding:3px; flex:none }
+.photos button[aria-pressed=true] { border-color:var(--pine) }
+.photos button img,.line img { object-fit:cover; border-radius:6px; aspect-ratio:1 }
+.photos button img { width:72px }
+.product-detail h1 { font-size:clamp(28px,3vw,40px) }
+.product-detail strong { color:var(--pine); font-size:26px }
+.product-detail a,.page-content p a,.line a,.prose a { text-decoration:underline; text-underline-offset:3px }
+.prose { max-width:76ch; line-height:1.7; overflow:auto }
+.prose h2,.page-content article { margin-top:28px }
+details,.line { padding:18px 0; border-bottom:1px solid var(--line) }
+summary { font-weight:650; cursor:pointer }
+.line form { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+.line>span:first-of-type,.cart-line>div { flex:1 }
+.checkout-grid aside { padding:28px; background:var(--soft) }
+.notice { padding:16px; border-left:3px solid var(--orange); background:#fff3ee }
+footer { margin-top:60px; background:#0c362c; color:white; padding:52px 0 }
+footer>div { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:28px }
+footer a,footer p { color:#c7dad3; font-size:14px; margin-top:10px }
+@media(max-width:1000px) {
+  .jax-products { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .benefits { flex-wrap:wrap }
+}
+@media(max-width:740px) {
+  .departments { padding-right:12px }
+  .home { padding-top:16px }
+  .home section+section { margin-top:30px }
+  .jax-products,footer>div { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+  .jax-card-body { padding:11px; gap:9px }
+  .jax-card-title { font-size:15px }
+  .jax-card-price { font-size:19px }
+  .jax-card-body button { font-size:13px; padding:9px 3px; gap:5px }
+  .photos,.checkout-grid form { margin-bottom:24px }
+  .photos>a img { height:78vw }
+  .controls { padding:12px }
+  .cart-line>div { min-width:50% }
+  .section-title { gap:8px }
+  .section-title a { font-size:13px }
+  .page-content { padding-block:24px }
+  footer>div { row-gap:28px }
+}
+
+

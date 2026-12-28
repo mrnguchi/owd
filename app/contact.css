@@ -1,0 +1,26 @@
+.reach{padding-top:clamp(36px,4vw,66px)}
+.reach h1{margin:12px 0 32px}
+.reachGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(355px,35%);gap:clamp(36px,6vw,104px);align-items:start}
+.reachGrid #message{scroll-margin-top:112px}
+.reachGrid .purchaseFields>p:nth-of-type(2){margin-top:16px;font-size:13px}
+.reachGrid .fieldBox textarea{min-height:155px}
+.reachGrid form .jax-btn{justify-self:start;min-height:52px;white-space:nowrap}
+.directContact{background:#303234;color:white;overflow:hidden;border-radius:14px}
+.contactPhoto{width:100%;height:clamp(145px,12vw,200px);object-fit:cover;object-position:center 42%;border-bottom:4px solid #ff5b15}
+.directContact>div{padding:clamp(20px,2vw,34px)}
+.reachGrid aside h2{font-size:21px;margin-bottom:10px}
+.reachGrid aside a{display:flex;align-items:center;gap:14px;font-size:14px}
+.directContact a{padding:17px 0;color:#ddd}
+.directContact a:last-child{border-top:1px solid #ffffff38;padding-bottom:0}
+.directContact a strong{display:block;overflow-wrap:anywhere;color:white;font-size:clamp(13px,1vw,16px);margin-top:3px}
+.directContact a:hover strong{text-decoration:underline;text-underline-offset:4px}
+.reachGrid aside a svg:last-child{margin-left:auto}
+.reachGrid aside nav{margin-top:36px}
+.reachGrid aside nav a{font-weight:750;padding:16px 0;border-bottom:1px solid #e6e6e6}
+.reachGrid aside nav svg,.sentMessage>svg{color:#c84508}
+.sentMessage{background:#f6f6f6;border-radius:14px;padding:clamp(22px,3vw,44px)}
+.sentMessage h2{margin-top:14px}
+.sentMessage a{margin:22px 20px 0 0;display:inline-flex;font-weight:750;font-size:14px}
+@media(max-width:920px){.reachGrid{grid-template-columns:minmax(0,1fr)}.reachGrid aside{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr;gap:30px}.reachGrid aside nav{margin:0}}
+@media(max-width:720px){.reachGrid aside{grid-template-columns:minmax(0,1fr)}.reachGrid form .jax-btn{width:100%;justify-content:center}.reachGrid .pickTrigger span{font-size:15px}.reachGrid input::placeholder{font-size:14px}}
+

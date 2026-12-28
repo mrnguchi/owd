@@ -1,0 +1,69 @@
+.basket{padding-top:clamp(32px,4vw,68px);color:#292929;--rule:1px solid #e5e5e5}
+.basketTitle,.basketItem,.basketAlert,.stepper,.stepper button,.discard button,.keepShopping,.basketSummary dl div,.basketSummary dt,.basketTotal{display:flex;align-items:center;gap:10px}
+.basketTitle{gap:18px;margin:10px 0 32px}
+.basketTitle h1{margin:0;font:700 clamp(42px,4vw,66px)/1 Barlow;text-transform:uppercase}
+.basketTitle i{font-style:normal;color:#ff5b15}
+.basketTitle span{background:#f1f1f1;padding:5px 13px;border-radius:30px;font-size:14px;font-weight:700}
+.basketLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(342px,31%);align-items:start;gap:clamp(24px,3.5vw,58px)}
+.basketAlert{padding:13px 17px;background:#fff3eb;color:#89340d;border-radius:9px;font-size:14px;font-weight:700;margin-bottom:24px}
+.basketCols{display:grid;grid-template-columns:minmax(0,1fr) 16% 110px 16% 34px;gap:12px;align-items:center;font-size:14px}
+.basketLabels{color:#686868;letter-spacing:.08em;font-size:11px;text-transform:uppercase;font-weight:800;padding:0 0 15px;border-bottom:var(--rule)}
+.basketLabels span:nth-child(3){text-align:center}
+.basketLabels span:nth-child(4),.linePrice{text-align:right}
+.basketLine{padding:24px 0;border-bottom:var(--rule)}
+.basketLine [role=alert]{grid-column:1/-1;color:#ad3609}
+.basketItem{gap:16px;overflow-wrap:anywhere}
+.basketItem img{width:clamp(82px,7vw,118px);aspect-ratio:1;object-fit:cover;border-radius:10px}
+.basketItem strong{font:600 16px/1.35 Poppins;letter-spacing:-.015em}
+.basketItem small{display:block;font-size:13px;color:#707070;margin-top:4px}
+.basketUnit small{display:none}
+.stepper{justify-content:space-between;border:var(--rule);border-radius:10px;gap:0;font-weight:750}
+.stepper button,.discard button{background:none;border:none;padding:0;justify-content:center;width:34px;height:40px;color:#444}
+.stepper button:disabled{color:#bbb;cursor:default}
+.stepper button:enabled:hover,.discard button:hover{background:#fff1eb;color:#bd3f08}
+.discard button{color:#777}
+.linePrice{font-size:16px}
+.keepShopping{display:inline-flex;margin:24px 0 0;font-size:14px;font-weight:750}
+.basketSummary,.basketEmpty{padding:clamp(22px,2vw,34px);background:#f6f6f6;border-radius:16px;font-size:14px;min-width:0}
+.basketSummary h2,.basketEmpty h2{font:600 24px/1.3 Poppins;letter-spacing:-.03em}
+.basketSummary dl{margin:20px 0;border-block:1px solid #ddd;padding:19px 0}
+.basketSummary dl div,.basketTotal{justify-content:space-between}
+.basketSummary dl div+div{margin-top:13px}
+.basketSummary dt{color:#616161;gap:6px}
+.basketSummary dd{font-weight:800;margin:0}
+.basketTotal{font-size:18px;font-weight:750;margin:20px 0;padding-top:16px;border-top:1px solid #ddd}
+.basketTotal strong{font:600 25px Poppins;letter-spacing:-.03em}
+.basketSummary .jax-btn{width:100%;justify-content:center;font-size:16px;gap:9px;min-height:52px}
+.couponEntry{display:grid;align-items:end;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.couponEntry label{display:grid;gap:8px;font-weight:750}
+.couponEntry input,.couponEntry button{border:var(--rule);border-radius:9px;height:44px;padding:0 13px}
+.couponEntry input{font-weight:500;width:100%}
+.couponEntry button{background:#303030;color:white}
+.couponEntry button:hover{background:#b94009}
+.basketSummary .stack{gap:14px}
+.basketSummary .form{margin:14px 0 0;width:100%}
+.basketSummary [role=alert]{color:#a23300}
+.basketEmpty{text-align:center;padding-block:60px}
+.basketEmpty h2{margin:20px 0}
+@media(max-width:1160px){.basketLayout{grid-template-columns:1fr}.basketSummary{width:100%;max-width:560px;justify-self:end}}
+@media(max-width:760px){
+.basketLabels{display:none}
+.basketLine{grid-template-columns:110px 1fr 36px;gap:16px 8px;padding:18px 0}
+.basketItem{grid-column:1/3;align-self:start}
+.discard{grid-column:3;grid-row:1;align-self:start}
+.basketUnit{grid-column:2/4;grid-row:2;text-align:right;color:#686868;font-size:13px}
+.basketUnit small{display:inline;font-size:inherit}
+.stepper{grid-column:1;grid-row:2}
+.basketLine .linePrice{grid-column:1/-1;display:flex;justify-content:space-between}
+.linePrice:before{content:'Subtotal';font-weight:600}
+.basketTitle{margin-bottom:16px}
+.basketSummary{max-width:none;padding:18px}
+.basketSummary .jax-btn{font-size:14px}
+.basketItem img{width:76px}
+.basketItem strong{font-size:15px}
+.basketSummary dt{font-size:13px}
+}
+@media(min-width:1161px) and (max-width:1320px){.basketCols{gap:7px;grid-template-columns:minmax(0,1fr) 16% 105px 17% 32px}.basketItem{gap:10px}.linePrice{font-size:14px}}
+
+.basket>.keepShopping{margin:0 0 6px}
+.basketSummary dl .freightDetail{font-size:12px;color:#666;margin-top:4px}.basketSummary .freightDetail dd{font-weight:600}

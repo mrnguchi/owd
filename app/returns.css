@@ -1,0 +1,28 @@
+.returns{color:#292929}
+.returnHero{background:#f5f5f5;padding:clamp(34px,4vw,68px) 0}
+.returnHero>div,.returnContent nav a,.returnSteps>div{display:flex;align-items:center;gap:18px;justify-content:space-between}
+.returnHero h1,.returnWindow strong{font:700 clamp(42px,5vw,80px)/1 Barlow;text-transform:uppercase;margin:14px 0}
+.returnHero h1 span,.returnSteps svg,.returnContent nav svg{color:#e44d10}
+.returnHero p:not(.kicker){max-width:530px;color:#606060;margin-bottom:24px}
+.returnWindow{background:#c84508;color:#fff;padding:32px 42px;border-radius:14px;flex:none}
+.returnWindow strong{display:block;margin:10px 0;font-size:56px}
+.returnSteps{display:grid;grid-template-columns:repeat(3,1fr);gap:4%;padding:44px 0;border-bottom:1px solid #ddd}
+.returnSteps>div{align-items:start;justify-content:start;gap:14px}
+.returnSteps h2{font:600 17px/1.4 Poppins;letter-spacing:-.02em;margin-bottom:7px}
+.returnSteps p,.returnDate{font-size:14px;color:#666;margin:0}
+.returnContent{display:grid;grid-template-columns:280px minmax(0,790px);gap:8%;align-items:start;margin-top:52px}
+.returnContent nav{position:sticky;top:105px;padding:24px;background:#f6f6f6;border-radius:12px}
+.returnContent nav strong{display:block;margin-bottom:10px;font:600 18px Poppins}
+.returnContent nav a{padding:9px 0;font-size:14px;font-weight:650}
+.returnContent article section{padding:26px 0 12px;scroll-margin-top:95px}
+.returnContent article section+section{border-top:1px solid #e4e4e4}
+.returnContent h2{font:600 clamp(21px,2vw,27px)/1.25 Poppins;letter-spacing:-.025em}
+.returnContent article p{line-height:1.75;color:#606060;overflow-wrap:anywhere}
+.returnContent article p a{color:#b93e08;text-decoration:underline}
+.returnContent article section:target h2{color:#bc420a}
+@media(max-width:930px){
+ .returnWindow{display:none}.returnContent{grid-template-columns:1fr;gap:24px;margin-top:28px}
+ .returnContent nav{position:static}.returnSteps{grid-template-columns:1fr;gap:22px;padding:28px 0}
+ .returnContent article{min-width:0}.returnContent article p{font-size:15px}
+}
+
