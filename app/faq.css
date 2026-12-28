@@ -1,0 +1,49 @@
+.owdFaq{color:#292929}
+.owdFaq .faqHero{background:#f5f5f5}
+.faqHero>.jax-shell{display:flex;align-items:center;justify-content:space-between;gap:24px;padding-block:clamp(38px,4vw,65px)}
+.faqHero .jax-shell>div{flex:1;min-width:0}
+.faqTag,.faqBody nav strong{display:flex;align-items:center;gap:12px;font-size:12px;letter-spacing:.14em;font-weight:800;text-transform:uppercase}
+.faqTag:before{content:"";width:32px;height:3px;background:#ff5916}
+.owdFaq h1{font:700 clamp(38px,5.4vw,82px)/1 Barlow,sans-serif;margin:14px 0 20px;text-transform:uppercase;letter-spacing:-.015em}
+.owdFaq h1 span,.faqBody nav svg{color:#e24b08}
+.faqSearch{display:flex;align-items:center;gap:12px;border-bottom:2px solid #fb580f;max-width:540px}
+.faqSearch:focus-within{border-color:#ac3800}
+.owdFaq .faqSearch input{padding:14px 0;flex:1;min-width:0;font:inherit;font-size:16px;border:0;background:transparent;outline:0;box-shadow:none}
+.owdFaq button{background:none;color:#b83b00;padding:0;border:0;cursor:pointer;text-decoration:underline;font:inherit}
+.faqSearch button{display:grid;place-items:center;width:36px;height:40px}
+.faqArt{width:34%;max-width:390px;margin-right:5%}
+.owdFaq .faqBody{display:grid;grid-template-columns:clamp(240px,22vw,310px) minmax(0,1fr);gap:clamp(36px,6vw,110px);padding-block:clamp(36px,4vw,68px) 90px;align-items:start}
+.faqBody aside{position:sticky;top:110px}
+.faqBody nav{background:#f6f6f6;padding:24px;border-radius:14px;display:grid;gap:4px}
+.faqBody nav strong{margin-bottom:12px;color:#656565}
+.faqBody a{display:flex;align-items:center;gap:12px;font-weight:700;text-decoration:none;font-size:15px}
+.faqBody nav a{padding:12px 0;color:#303030}
+.faqBody nav a:hover,.faqAnswers summary:hover,.faqAnswers details[open] summary{color:#bb3e00}
+.faqBody .faqContact{margin-top:16px;padding:18px 22px;background:#bf4004;color:white;border-radius:12px}
+.faqContact svg:last-child{margin-left:auto;transition:transform .2s}
+.faqContact:hover svg:last-child{transform:translateX(4px)}
+.faqAnswers section{scroll-margin-top:110px}
+.faqAnswers section+section{margin-top:48px}
+.faqAnswers h2{font-size:clamp(24px,2.2vw,34px);font-weight:800;letter-spacing:-.035em;margin:0 0 12px}
+.faqAnswers details{border-bottom:1px solid #dedede}
+.faqAnswers summary{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px 0;cursor:pointer;font-size:clamp(16px,1.25vw,19px);font-weight:700;list-style:none;line-height:1.5}
+.faqAnswers summary::-webkit-details-marker{display:none}
+.faqAnswers summary svg{flex:none;color:#cc4300;transition:transform .2s}
+.faqAnswers details[open] svg.lucide-plus{transform:rotate(45deg)}
+.faqAnswers details>div{padding:0 32px 22px 0;max-width:78ch}
+.faqAnswers p,.faqAnswers [role=status]:not(:empty){color:#606468;line-height:1.75;margin:0;font-size:16px}
+.faqAnswers [role=status]:not(:empty){margin-bottom:18px}
+.faqAnswers a{color:#b43a00;margin-top:14px;width:fit-content}
+.faqAnswers a:hover{text-decoration:underline}
+@media(max-width:800px){
+ .faqArt{display:none}
+ .owdFaq .faqBody{grid-template-columns:1fr;gap:28px;padding-top:24px}
+ .faqBody aside{position:static}
+ .faqBody nav{display:flex;flex-wrap:wrap;background:none;padding:0;gap:8px}
+ .faqBody nav strong{display:none}
+ .faqBody nav a{background:#f5f5f5;padding:11px 12px;border-radius:9px;font-size:13px;gap:6px}
+ .faqBody nav svg{width:16px}
+ .faqBody .faqContact{width:fit-content;padding:4px 0;background:none;color:#b83b00}
+ .faqAnswers section+section{margin-top:34px}
+}
+@media(prefers-reduced-motion:reduce){.faqAnswers summary svg,.faqContact svg:last-child{transition:none}}

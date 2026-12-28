@@ -55,7 +55,7 @@ export default async function Layout({ children }) {
       <div className="jax-shell">
         {[
           ['shipping','Free U.S. shipping over $5,000','/shipping'],
-          ['warehouse','Warehouse visits by appointment','/faq'],
+          ['warehouse','Warehouse visits by appointment','/faq#visits'],
           ['returns','15-day return requests','/return-refund']
         ].map(([icon,label,href])=><a href={href} key={icon}>
           <img src={'/brand/'+icon+'.png'} width="56" height="56" alt=""/>

@@ -1,3 +1,5 @@
+import FAQ from '../faq';
+import { visitPercent as faqPercent, visitThreshold as faqThreshold } from '../../lib/appointments.mjs';
 import Returns from '../returns';
 import { cookies } from 'next/headers';
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
@@ -138,6 +140,10 @@ export default async function SitePage({ params, searchParams }) {
     if (post) return <Blog post={post} />;
   }
   if (section === 'news' && path.length === 2 && postBySlug(slug)) permanentRedirect('/blog/' + encodeURIComponent(slug));
+  if (route === 'faq') return <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(breadcrumbs([[pageTitles.faq,'/faq']]))}}/>
+    <FAQ threshold={'$'+(faqThreshold/100).toLocaleString('en-US')} percent={faqPercent}/>
+  </>;
   if (route === 'contact-us') return <Inquiry query={query} />;
   if (route === "return-refund") return <Returns/>;
   if (path.length === 1 && knownPage(section)) return <main className="jax-shell page-content"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(breadcrumbs([[pageTitles[section],'/'+route]]))}}/><RichText html={pages[section]} /></main>;
