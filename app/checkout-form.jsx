@@ -14,11 +14,18 @@ const methods=[
  ['export_coordination','Export Coordination','Our team coordinates with your freight forwarder. Export costs are reviewed separately.']
 ];
 
+const paymentLogos={
+ APPLE_CASH:'apple-cash', CHIME:'chime', VENMO:'venmo',
+ BANK_TRANSFER:'bank-transfer', REVOLUT:'revolut'
+};
+
 function Choices({name,label,options,value,choose,disableFreight=false}){
  return <div className="choiceRows" role="radiogroup" aria-label={label}>
   {options.map(([key,title,description])=><label key={key}>
    <input type="radio" disabled={disableFreight&&key==='freight_review'} name={name} value={key} checked={value===key} onChange={()=>choose(key)} required/>
-   <span><strong>{title}</strong><small>{description||'Contact support after placing your order for '+title+' payment instructions.'}</small></span>
+   <span className="choiceText"><strong>{title}</strong>
+    {name==='payment' && paymentLogos[key] && <img className={'methodLogo '+paymentLogos[key]} src={'/payments/'+paymentLogos[key]+'.png'} alt="" />}
+    <small>{description||'Contact support after placing your order for '+title+' payment instructions.'}</small></span>
   </label>)}
  </div>
 }

@@ -60,10 +60,21 @@
 .purchase h2+.choiceRows{margin-top:20px}
 .purchase .choiceRows label{display:flex;gap:16px;align-items:center;border:1px solid #ddd;border-radius:11px;padding:18px;cursor:pointer;transition:background .18s,border-color .18s}
 .purchase .choiceRows label:hover{border-color:#e27d4f}
-.purchase .choiceRows label:has(:checked){background:#fff6f0;border-color:#d54a0b}
+.purchase .choiceRows label:has(:checked){background:#c44104;border-color:transparent;color:white}
+.purchase .choiceRows label:has(:checked) :is(strong,small){color:white}
+.purchase .choiceRows label:has(:focus-visible){outline:3px solid #292929;outline-offset:3px}
+.choiceText{display:grid;flex:1;min-width:0;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.choiceText small{grid-column:1}
+.choiceText .methodLogo{grid-column:2;grid-row:1/3;width:86px;height:44px;border-radius:7px;object-fit:cover;background:white;margin-left:16px}
+.choiceText .venmo{width:44px}
+@media(max-width:600px){
+ .choiceText .methodLogo{grid-row:1;width:66px;height:34px;margin-left:6px}
+ .choiceText .venmo{width:34px}
+ .choiceText small{grid-column:1/-1}
+}
 .choiceRows input,.sameBill input{flex:none;width:20px;height:20px;margin:0;padding:0;accent-color:#c84508;cursor:pointer}
 .choiceRows input{appearance:none;border:1px solid #999;border-radius:50%;background:#fff}
-.choiceRows input:checked{border-color:#c84508;background:#c84508;box-shadow:inset 0 0 0 4px white}
+.choiceRows input:checked{border:2px solid white;background:white;box-shadow:inset 0 0 0 3px #c44104}
 .choiceRows strong,.reviewFacts strong{display:block;font:600 16px/1.45 Poppins;color:#292929}
 .choiceRows small{display:block;font:500 14px/1.58 Manrope;color:#636363;margin-top:3px}
 .purchaseFields .sameBill{display:flex;align-items:center;gap:12px;margin:22px 0;cursor:pointer}
