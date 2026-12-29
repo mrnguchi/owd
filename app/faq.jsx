@@ -20,7 +20,7 @@ function topics(threshold,percent) {
       ['Is my appointment confirmed when I select a time?', 'No. After checkout, we hold the slot for two hours while awaiting payment. You can travel to the warehouse once you receive confirmation from our team.']
     ]],
     ['delivery', 'Shipping & pickup', Truck, [
-      ['How much does U.S. shipping cost?', 'Standard U.S. freight costs $90 per pallet. Shipping is free when your merchandise subtotal exceeds $5,000 before coupons. At exactly $5,000, the regular rate applies.', '/shipping', 'Shipping details'],
+      ['How much does U.S. shipping cost?', 'Standard U.S. freight costs $85 per pallet. Shipping is free when your merchandise subtotal reaches $4,900 before coupons.', '/shipping', 'Shipping details'],
       ['Can I pick up my order?', 'Select Warehouse Pickup at checkout. Our team will confirm the pickup appointment and receiving arrangements with you. Please wait for that confirmation before sending a driver.'],
       ['Do you ship internationally?', 'Select your destination country at checkout to check availability. For export orders, our team coordinates with your freight forwarder and confirms freight costs and documentation separately.', '/contact-us', 'Discuss an export order']
     ]],

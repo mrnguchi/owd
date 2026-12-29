@@ -9,7 +9,7 @@ import {manualMethods} from '../lib/manual-methods.mjs';
 import {Picker} from './shop-controls';
 
 const methods=[
- ['freight_review','Standard Freight','Standard U.S. shipping is $90 per pallet. Free on merchandise subtotals above $5,000 before coupons.'],
+ ['freight_review','Standard Freight','Standard U.S. shipping is $85 per pallet. Free on merchandise subtotals of $4,900 or more before coupons.'],
  ['warehouse_pickup','Warehouse Pickup','A confirmed appointment is required. No walk-ins.'],
  ['export_coordination','Export Coordination','Our team coordinates with your freight forwarder. Export costs are reviewed separately.']
 ];

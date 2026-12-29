@@ -14,7 +14,7 @@ export default function UnitTool(){
    <button aria-label="Close calculator" onClick={()=>ref.current.close()}><X size={19}/></button>
    <p className="kicker">Buyer tools</p><h2>Cost per unit</h2>
    <p>Use the number of items you expect to sell. Leave optional costs blank to count them as zero.</p>
-   <div>{['Lot price ($)','Freight ($)','Other costs ($)','Sellable items'].map((label,i)=><label key={label}>{label}<input type="number" min={i===3?1:0} step={i===3?1:0.01} placeholder={['800','90','0','100'][i]} value={values[i]} onChange={e=>set(values.map((v,j)=>j===i?e.target.value:v))}/></label>)}</div>
+   <div>{['Lot price ($)','Freight ($)','Other costs ($)','Sellable items'].map((label,i)=><label key={label}>{label}<input type="number" min={i===3?1:0} step={i===3?1:0.01} placeholder={['800','85','0','100'][i]} value={values[i]} onChange={e=>set(values.map((v,j)=>j===i?e.target.value:v))}/></label>)}</div>
    <output>{valid?<>{format(price+freight+other)} total <strong>{format((price+freight+other)/units)} per item</strong></>:'Enter a positive lot price and a whole number of sellable items.'}</output>
   </dialog>
  </>

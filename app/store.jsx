@@ -246,7 +246,7 @@ export function ProductDetail({ item }) {
     <div className="lotSplit">
       <Gallery images={item.images} title={item.title}/>
       <aside><p className="kicker">Lot overview</p><h2>{money(item.price)}</h2>
-      <dl>{[['Availability',inquiry?'Ask sales to confirm':item.inventory?item.inventory+' available':'Out of stock'],['Lot size',item.lotSize],['Cost per unit',unitCost],['Condition',item.condition||'Contact us to confirm'],['Warehouse',item.warehouse],['Standard U.S. shipping','$90 per pallet · Free over $5,000']].filter(row=>row[1]).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
+      <dl>{[['Availability',inquiry?'Ask sales to confirm':item.inventory?item.inventory+' available':'Out of stock'],['Lot size',item.lotSize],['Cost per unit',unitCost],['Condition',item.condition||'Contact us to confirm'],['Warehouse',item.warehouse],['Standard U.S. shipping','$85 per pallet · Free at $4,900+']].filter(row=>row[1]).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
       <AddToCart item={item} quantity />
       {item.inventory >= visitMinimum && <a href={'/products/'+item.slug+'/warehouse-visit'}><CalendarDays size={18}/>Schedule a warehouse visit</a>}
       {!inquiry && <a href={'/contact-us?lot='+encodeURIComponent(item.slug)}>Ask about this lot <ArrowRight size={16}/></a>}</aside>

@@ -66,7 +66,7 @@ export function Cart({ id, query, drawer=false }) {
         <dl aria-live="polite">
           <div><dt>Subtotal</dt><dd>{money(quote.subtotal)}</dd></div>
           <div><dt><Truck size={16}/>{visit?'Warehouse pickup':'Standard U.S. shipping'}</dt><dd>{quote.shipping?money(quote.shipping):"Free"}</dd></div>
-          {quote.shipping>0&&<div className="freightDetail"><dt>{quote.pallets} {quote.pallets===1?'pallet':'pallets'} × $90</dt><dd>Free over $5,000</dd></div>}
+          {quote.shipping>0&&<div className="freightDetail"><dt>{quote.pallets} {quote.pallets===1?'pallet':'pallets'} × $85</dt><dd>Free at $4,900+</dd></div>}
           <div><dt>Discount</dt><dd>{quote.coupon?.discount?'−':''}{money(quote.coupon?.discount||0)}</dd></div>
         </dl>
         {mismatch&&<p role="alert">Your visit no longer matches your cart. Restore the original lot and quantity or remove the visit.</p>}

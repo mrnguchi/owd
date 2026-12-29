@@ -39,7 +39,7 @@ export default async function Layout({ children }) {
   const entries = categories.filter(category => available.has(category.slug)).map(category => [category.slug, category.name]);
   return <html lang="en" data-scroll-behavior="smooth"><body className="storefront">
     <aside className="shopNotice" aria-label="Shipping offer">
-      <strong>Free U.S. shipping over $5,000</strong>
+      <strong>Free U.S. shipping on $4,900+</strong>
       <span>Explore wholesale pallets and truckloads for your store.</span>
       <a href="/products">Shop inventory</a>
     </aside>
@@ -54,7 +54,7 @@ export default async function Layout({ children }) {
     <section aria-label="Buyer services" className="serviceBand">
       <div className="jax-shell">
         {[
-          ['shipping','Free U.S. shipping over $5,000','/shipping'],
+          ['shipping','Free U.S. shipping on $4,900+','/shipping'],
           ['warehouse','Warehouse visits by appointment','/faq#visits'],
           ['returns','15-day return requests','/return-refund']
         ].map(([icon,label,href])=><a href={href} key={icon}>
