@@ -75,3 +75,7 @@ footer.endSite{padding-block:clamp(52px,4.5vw,74px) 40px}
 .holidayLogo{position:relative;display:inline-flex;flex:none}
 .holidayLogo:after{content:'';position:absolute;pointer-events:none;left:12%;top:0;width:17%;aspect-ratio:5/4;background:url('/brand/hat.svg') center/contain no-repeat}
 .footerBrand .holidayLogo:after{left:16%;width:15.5%;top:8%}
+
+.floatingChat.floatingCall { background:#c44106; color:white; bottom:calc(94px + env(safe-area-inset-bottom)) }
+.floatingChat.floatingCall:hover { background:#a63604; color:white }
+@media(max-width:640px){.floatingChat.floatingCall{bottom:calc(76px + env(safe-area-inset-bottom))}}

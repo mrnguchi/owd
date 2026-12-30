@@ -13,6 +13,7 @@ import { visitMinimum } from '../../lib/appointments.mjs';
 import legacy from '../../content/legacy-routes.json';
 import { VisitCalendar } from '../commerce-controls';
 
+import About from '../about';
 const pageTitles = { 'about-us': 'About us', faq: 'Buying FAQs', shipping: 'Shipping & delivery', 'return-refund': 'Returns & refunds', 'sell-inventory': 'Sell inventory' };
 const aliases = { 'products/fishing-gear-wholesale-pallet-120-150-items': '/products/fishing-gear-pallet', pallets: '/products', shop: '/products', contact: '/contact-us', 'category/salvage': '/category/liquidation-pallets', 'category/b-stock': '/category/liquidation-pallets', 'category/closeouts': '/category/liquidation-pallets', 'category/lots': '/category/liquidation-pallets', 'category/comforter-sets': '/category/bedding' };
 const categoryBySlug = slug => categories.find(category => category.slug === slug);
@@ -23,7 +24,7 @@ import { absolute, breadcrumbs, jsonLd, categoryCopy, productTitle, brand, index
 import covers from '../../content/guide-images.json';
 
 const descriptions = {
- 'about-us':'Learn how Outlet Wholesale Distributors helps resellers compare surplus inventory, arrange freight and plan warehouse visits.',
+ 'about-us':'Meet Outlet Wholesale Distributors in Bakersfield, California. Explore wholesale pallets and truckloads for independent retailers, online sellers and bulk buyers.',
  faq:'Answers about wholesale orders, stock availability, pallet quantities, warehouse appointments and delivery.',
  shipping:'Compare standard U.S. freight, warehouse pickup and international shipping options for your wholesale order.',
  'return-refund':'Review the 15-day return request window, what to document on arrival and how to contact the sales team about a refund.',
@@ -140,6 +141,10 @@ export default async function SitePage({ params, searchParams }) {
     if (post) return <Blog post={post} />;
   }
   if (section === 'news' && path.length === 2 && postBySlug(slug)) permanentRedirect('/blog/' + encodeURIComponent(slug));
+  if (route === 'about-us') return <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(breadcrumbs([['About us','/about-us']]))}}/>
+    <About/>
+  </>;
   if (route === 'faq') return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(breadcrumbs([[pageTitles.faq,'/faq']]))}}/>
     <FAQ threshold={'$'+(faqThreshold/100).toLocaleString('en-US')} percent={faqPercent}/>

@@ -1,4 +1,5 @@
-import {ArrowRight,Building2,CheckCircle2,Mail,MessageSquare,Phone,Tag,UserRound,MessagesSquare,Truck,PackageCheck,CircleHelp} from 'lucide-react';
+import {call, phone, whatsapp, street, city, map} from '../lib/business.mjs';
+import {MapPin,ArrowRight,Building2,CheckCircle2,Mail,MessageSquare,Phone,Tag,UserRound,MessagesSquare,Truck,PackageCheck,CircleHelp} from 'lucide-react';
 import {product} from '../lib/db.mjs';
 import {inquiry} from './actions';
 import Field from './field';
@@ -44,7 +45,9 @@ export default function Inquiry({query}){
           <div>
             <h2>Contact our team</h2>
             <a href="mailto:sales@outletwholesaledistrubutors.com"><Mail size={20}/><span>Email sales<strong>sales@outletwholesaledistrubutors.com</strong></span></a>
-            <a href="https://wa.me/12103360467" target="_blank" rel="noopener noreferrer"><img width="22" height="24" src="/brand/whatsapp.svg" alt=""/><span>Chat on WhatsApp<strong>+1 (210) 336-0467</strong></span><ArrowRight size={18}/></a>
+            <a href={call}><Phone size={20}/><span>Call sales<strong>{phone}</strong></span><ArrowRight size={18}/></a>
+            <a href={whatsapp} target="_blank" rel="noopener noreferrer"><img width="22" height="24" src="/brand/whatsapp.svg" alt=""/><span>Chat on WhatsApp<strong>{phone}</strong></span><ArrowRight size={18}/></a>
+            <a href={map} target="_blank" rel="noopener noreferrer"><MapPin size={20}/><span>By confirmed appointment only<strong>{street}<br/>{city}</strong></span><ArrowRight size={18}/></a>
           </div>
         </div>
         <nav aria-label="Customer resources">
