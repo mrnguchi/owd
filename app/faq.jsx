@@ -15,9 +15,9 @@ function topics(threshold,percent) {
     ]],
     ['visits', 'Warehouse visits', CalendarDays, [
       ['Can I visit the warehouse before buying?', 'Visits require an order, payment and a confirmed appointment. We cannot accommodate walk-ins. Wait for confirmation before making travel plans.'],
-      ['How do I schedule a warehouse visit?', 'On an eligible product page, select Schedule a warehouse visit and choose an available date and time. Complete checkout to request that slot. If the option is missing, ask sales about the lot.', '/contact-us', 'Ask about a visit'],
-      ['How much do I need to pay before a visit?', 'Orders below '+threshold+' require full payment. For orders of '+threshold+' or more, pay at least '+percent+'% before the visit. This payment counts toward your order total.'],
-      ['Is my appointment confirmed when I select a time?', 'No. After checkout, we hold the slot for two hours while awaiting payment. You can travel to the warehouse once you receive confirmation from our team.']
+      ['How do I schedule a warehouse visit?', 'Place your order first. On the confirmation page, choose a weekday, select Show times and pick a time. You can also reopen your order from the homepage in the same browser. If you switched devices, contact sales with your order reference. Visits last 50 minutes and require at least 45 hours’ notice. All times are Pacific.'],
+      ['How much do I need to pay before a visit?', 'Standard orders require full payment. For eligible inspections, select Warehouse Pickup and Inspect before pickup at checkout. Orders below '+threshold+' require full payment. For orders of '+threshold+' or more, pay at least '+percent+'% before the visit. This payment counts toward your order total.'],
+      ['Is my appointment confirmed when I select a time?', 'Paid orders receive confirmation when you book. Otherwise, we hold your time for two hours while awaiting payment. If the hold expires, choose another time. You can travel to the warehouse once you receive confirmation from our team.']
     ]],
     ['delivery', 'Shipping & pickup', Truck, [
       ['How much does U.S. shipping cost?', 'Standard U.S. freight costs $85 per pallet. Shipping is free when your merchandise subtotal reaches $4,900 before coupons.', '/shipping', 'Shipping details'],
@@ -72,7 +72,7 @@ export default function FAQ({threshold,percent}) {
         <div role="status">{query && (count===0?'No matching questions':count+' matching question'+(count===1?'':'s'))}</div>
         {!count&&<p>Try a shorter search or <button onClick={clear}>show all questions</button>.</p>}
         {groups.map(([id,label,Icon,rows])=><section key={id} id={id}><h2>{label}</h2>
-          {rows.map(([q,a,url,link])=><details key={q}><summary>{q}<Plus size={20}/></summary>
+          {rows.map(([q,a,url,link])=><details key={q} open={id==='visits' && q.startsWith('How do I schedule')}><summary>{q}<Plus size={20}/></summary>
             <div><p>{a}</p>{url&&<a href={url}>{link} <ArrowRight size={16}/></a>}</div>
           </details>)}
         </section>)}

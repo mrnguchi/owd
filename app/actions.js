@@ -9,7 +9,7 @@ import { cartItems, cartLines, db, transaction } from '../lib/db.mjs';
 import { adminSession, cookieOptions, passwordMatches, token } from '../lib/session.mjs';
 
 import { cartOptions, cartQuote } from '../lib/coupons.mjs';
-import { appointmentDue, slots, visitMinimum, visitStatus } from '../lib/appointments.mjs';
+import { appointmentDue, visitMinimum, visitStatus } from '../lib/appointments.mjs';
 import { initiatePayment, paymentsEnabled } from '../lib/paymegate.mjs';
 import { queueOrderMail } from '../lib/mail.mjs';
 import { checkAccount } from '../lib/admin-accounts.mjs';
@@ -79,16 +79,15 @@ export async function placeOrder(form) {
     const quote = cartQuote(lines, {...options,delivery:destination}, connection);
     customer.shippingCents=quote.shipping;
     if (options.coupon && !quote.coupon) return 'coupon';
-    const visit = options.visit;
-    const slot = visit && slots(visit.date, connection).find(entry => entry.value === visit.time);
-    const delivery = visit ? 'warehouse_pickup' : destination;
+    const delivery = destination;
     if(delivery!=='warehouse_pickup'&&!canShip(customer.country))return 'destination';
     if (!['freight_review', 'warehouse_pickup', 'export_coordination'].includes(delivery)
       || !/^[A-Z]{2}$/.test(customer.country)
       || (delivery === 'freight_review' && customer.country !== 'US')
       || (delivery !== 'warehouse_pickup' && (!customer.address || !customer.city || !customer.state || !customer.postalCode))) return 'details';
-    if (visit && (!slot || lines.length !== 1 || lines[0].item.inventory < visitMinimum || lines[0].item.id !== visit.productId || lines[0].quantity !== visit.quantity)) return 'slot';
-    const payable = visit ? appointmentDue(quote.total) : quote.total;
+    const inspection = delivery === 'warehouse_pickup' && form.get('inspection') === 'yes' && lines.every(({item})=>item.inventory>=visitMinimum);
+    if (form.get('inspection') === 'yes' && !inspection) return 'stock';
+    const payable = inspection ? appointmentDue(quote.total) : quote.total;
     const manualOnly = delivery === 'export_coordination' || Boolean(options.offer);
     if (!['MANUAL', 'PAYMEGATE'].includes(method) || (method === 'PAYMEGATE' && (!paymentsEnabled() || manualOnly))) return 'details';
     const provider = payable > 0 ? method : 'NONE';
@@ -102,8 +101,6 @@ export async function placeOrder(form) {
     connection.prepare('INSERT INTO order_options VALUES (?, ?, ?, ?, ?, ?)')
       .run(orderId, quote.subtotal, quote.coupon?.discount ?? 0, quote.coupon?.code ?? null, delivery, options.offer ? JSON.stringify(options.offer) : null);
     if (quote.coupon) connection.prepare('UPDATE coupons SET usage_count = usage_count + 1 WHERE code = ?').run(quote.coupon.code);
-    if (slot) connection.prepare('INSERT INTO appointments VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(orderId, visit.productId, slot.start, slot.end, new Date(now.getTime() + 7200_000).toISOString(), paid ? 'Confirmed' : 'Awaiting payment', payable);
     connection.prepare('INSERT INTO payments (order_id, amount, provider, status, paid_at) VALUES (?, ?, ?, ?, ?)')
       .run(orderId, payable, provider, paid ? 'Paid' : 'Pending', paid ? now.toISOString() : null);
     connection.prepare('DELETE FROM carts WHERE id = ?').run(id);
@@ -203,9 +200,9 @@ export async function updateOrder(form) {
       if (options?.coupon) connection.prepare('UPDATE coupons SET usage_count = MAX(0, usage_count - 1) WHERE code = ?').run(options.coupon);
       connection.prepare("UPDATE appointments SET status = 'Cancelled' WHERE order_id = ?").run(id);
       connection.prepare("UPDATE payments SET status = 'Cancelled' WHERE order_id = ?").run(id);
-    } else if (status === 'Paid' && payment?.provider === 'MANUAL' && payment.status === 'Pending' && (!visit || visitStatus(visit) === 'Awaiting payment')) {
+    } else if (status === 'Paid' && payment?.provider === 'MANUAL' && payment.status === 'Pending' && (!visit || ['Awaiting payment','Expired','Cancelled'].includes(visitStatus(visit)))) {
       connection.prepare("UPDATE payments SET status = 'Paid', paid_at = ? WHERE order_id = ?").run(new Date().toISOString(), id);
-      if (visit) connection.prepare("UPDATE appointments SET status = 'Confirmed' WHERE order_id = ?").run(id);
+      if (visit && visitStatus(visit)==='Awaiting payment') connection.prepare("UPDATE appointments SET status = 'Confirmed' WHERE order_id = ?").run(id);
     } else if (!(status === 'Fulfilled' && row.status === 'Paid')) {
       return;
     }

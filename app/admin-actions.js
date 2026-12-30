@@ -49,3 +49,16 @@ export async function closeMessage(form) {
   db().prepare('INSERT OR IGNORE INTO closed_messages SELECT id, ? FROM messages WHERE id = ?').run(new Date().toISOString(), id);
   redirect('/admin/chat');
 }
+
+export async function sendReply(form) {
+  if (!(await adminSession())) redirect('/login');
+  const id=read(form,'id',64);
+  const body=read(form,'body',8000);
+  const key=read(form,'key',64);
+  const entry=db().prepare('SELECT details FROM messages WHERE id=?').get(id);
+  const recipient=entry && JSON.parse(entry.details).email;
+  if (!body || !/^[a-f0-9]{64}$/.test(key) || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(recipient||'')) redirect('/admin/messages?issue=details');
+  db().prepare("INSERT OR IGNORE INTO mail_queue (id,stage,recipient,subject,body,created) VALUES (?,?,?,?,?,?)")
+    .run(key,'reply',recipient,'Re: Your inquiry at Outlet Wholesale Distributors',body,new Date().toISOString());
+  redirect('/admin/messages?queued=1');
+}

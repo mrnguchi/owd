@@ -11,7 +11,6 @@ import { Catalog, Home, Inquiry, ProductDetail, RichText } from '../store';
 import { Admin, Cart, Checkout, Confirmation, Login } from '../commerce';
 import { visitMinimum } from '../../lib/appointments.mjs';
 import legacy from '../../content/legacy-routes.json';
-import { VisitCalendar } from '../commerce-controls';
 
 import About from '../about';
 const pageTitles = { 'about-us': 'About us', faq: 'Buying FAQs', shipping: 'Shipping & delivery', 'return-refund': 'Returns & refunds', 'sell-inventory': 'Sell inventory' };
@@ -92,7 +91,7 @@ export default async function SitePage({ params, searchParams }) {
   const query = await searchParams;
   const [section, slug, subpage] = path;
   const route = path.join('/');
-  if (!path.length) return <Home />;
+  if (!path.length) return <Home cartId={(await cookies()).get('outlet_cart')?.value} />;
   if (Object.hasOwn(legacy.redirects, '/' + route)) permanentRedirect(legacy.redirects['/' + route]);
   if (Object.hasOwn(aliases, route)) permanentRedirect(aliases[route]);
   if (path.at(-1) === 'index.html') {
@@ -114,7 +113,7 @@ export default async function SitePage({ params, searchParams }) {
     const item = product(slug);
     if (!item && path.length === 2) notFound();
     if (item && path.length === 2) return <ProductDetail item={item} />;
-    if (item?.inventory >= visitMinimum && subpage === 'warehouse-visit' && path.length === 3) return <VisitCalendar item={item} query={query} />;
+    if (subpage === 'warehouse-visit') redirect('/faq#visits');
   }
   if (section === 'category' && path.length === 2) {
     const category = categoryBySlug(slug);

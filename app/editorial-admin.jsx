@@ -1,15 +1,12 @@
+import {Picker} from './shop-controls';
 import { categories } from '../lib/content.mjs';
-import { article, articles } from '../lib/editorial.mjs';
-import { money } from '../lib/db.mjs';
+import { article } from '../lib/editorial.mjs';
+
 import { archiveArticle, archiveListing, saveArticle, saveListing } from './editorial-actions';
 import { notFound } from 'next/navigation';
 
 export function ProductAdmin({ list, id, query }) {
-  if (!id) return <><h1>Manage products</h1><a href="/admin/products/new">Create product</a>
-    {list.map(product => <div className="line" key={product.id}>
-      <a href={'/admin/products/' + product.id}>{product.title}</a><span>{money(product.price)} · {product.inventory} available · {product.active ? 'Published' : 'Hidden'}</span>
-    </div>)}
-  </>;
+
   const item = id === 'new' ? null : list.find(product => product.id === id);
   if (!item && id !== 'new') notFound();
   return <><h1>{item ? 'Edit product' : 'Create product'}</h1>
@@ -21,7 +18,7 @@ export function ProductAdmin({ list, id, query }) {
       <label>Slug<input name="slug" defaultValue={item?.slug} pattern="[a-z0-9]+(-[a-z0-9]+)*" required /></label>
       <label>Price (USD)<input name="price" type="number" min="0" step=".01" defaultValue={item && (item.price / 100).toFixed(2)} required /></label>
       <label>Inventory<input name="inventory" type="number" min="0" max="1000000" defaultValue={item?.inventory ?? 0} required /></label>
-      <label>Category<select name="category" defaultValue={item?.categories[0] ?? ''}><option value="">None</option>{categories.map(category => <option key={category.slug} value={category.slug}>{category.name}</option>)}</select></label>
+      <Picker name="category" label="Category" value={item?.categories[0]??''} options={[['','None'],...categories.map(c=>[c.slug,c.name])]}/>
       <label>Condition<input name="condition" defaultValue={item?.condition ?? ''} /></label>
       <label>Warehouse<input name="warehouse" defaultValue={item?.warehouse ?? ''} /></label>
       <label>Primary image path<input name="image" defaultValue={item?.images[0]?.startsWith('/uploads/') ? item.images[0] : ''} placeholder="/uploads/…" /></label>
@@ -37,9 +34,7 @@ export function ProductAdmin({ list, id, query }) {
 }
 
 export function BlogAdmin({ id, query }) {
-  if (!id) return <><h1>Manage blog</h1><a href="/admin/blog/new">Create article</a>
-    {articles(false).map(post => <div className="line" key={post.slug}><a href={'/admin/blog/' + post.slug}>{post.title}</a><span>{post.published ? 'Published' : 'Draft'}</span></div>)}
-  </>;
+
   const post = id === 'new' ? null : article(id, false);
   if (!post && id !== 'new') notFound();
   return <><h1>{post ? 'Edit article' : 'Create article'}</h1>

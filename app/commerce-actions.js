@@ -4,9 +4,10 @@ import { refresh } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cartLines, db, transaction } from '../lib/db.mjs';
-import { adminSession, cookieOptions, token } from '../lib/session.mjs';
+import { adminSession } from '../lib/session.mjs';
 import { cartOptions, cartQuote } from '../lib/coupons.mjs';
-import { slots, visitMinimum } from '../lib/appointments.mjs';
+import {queueOrderMail} from '../lib/mail.mjs';
+import { slots, visitStatus } from '../lib/appointments.mjs';
 import { initiatePayment } from '../lib/paymegate.mjs';
 
 const read = (form, name, length = 200) => String(form.get(name) ?? '').trim().slice(0, length);
@@ -55,26 +56,30 @@ export async function chooseOffer(form) {
 }
 
 export async function chooseSlot(form) {
-  const jar = await cookies();
-  const id = jar.get('outlet_cart')?.value ?? token();
-  const slug = read(form, 'slug');
-  const date = read(form, 'date', 10);
-  const time = read(form, 'time', 5);
-  const quantity = Number(read(form, 'quantity'));
-  const url = '/products/' + encodeURIComponent(slug) + '/warehouse-visit';
+  const cart = (await cookies()).get('outlet_cart')?.value;
+  const id = read(form,'id');
+  if (!cart || !/^[a-f0-9]{64}$/.test(id)) redirect('/cart');
+  const date = read(form,'date');
+  const time = read(form,'time');
   const saved = transaction(connection => {
-    const item = connection.prepare('SELECT id, inventory FROM products WHERE slug = ? AND active = 1 AND price >= 5000').get(slug);
-    const slot = slots(date, connection).find(entry => entry.value === time);
-    if (!item || item.inventory < visitMinimum || !slot || !Number.isInteger(quantity) || quantity < 1 || quantity > Math.min(item.inventory, 99)) return false;
-    connection.prepare('INSERT INTO carts VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET items = excluded.items')
-      .run(id, JSON.stringify([{ productId: item.id, quantity }]));
-    connection.prepare('INSERT INTO cart_options (cart_id, visit) VALUES (?, ?) ON CONFLICT(cart_id) DO UPDATE SET visit = excluded.visit, offer = NULL')
-      .run(id, JSON.stringify({ date, time, productId: item.id, quantity }));
+    const order = connection.prepare('SELECT status, items FROM orders WHERE id=? AND cart_id=?').get(id,cart);
+    if (!order || !['Paid','Pending review','Confirmed'].includes(order.status)) return false;
+    const payment = connection.prepare('SELECT status,amount FROM payments WHERE order_id=?').get(id);
+    const existing = connection.prepare('SELECT * FROM appointments WHERE order_id=?').get(id);
+    const slot = slots(date,connection).find(t=>t.value===time);
+    if (!payment || !['Paid','Pending','Open'].includes(payment.status) || !slot || (existing && !['Expired','Cancelled'].includes(visitStatus(existing)))) return false;
+    const item = JSON.parse(order.items)[0];
+    if (!item || !connection.prepare('SELECT 1 FROM products WHERE id=?').get(item.id)) return false;
+    const paid = payment.status==='Paid';
+    connection.prepare(`INSERT INTO appointments(order_id,product_id,start,end,expires,status,amount)
+      VALUES(?,?,?,?,?,?,?) ON CONFLICT(order_id) DO UPDATE SET start=excluded.start,end=excluded.end,
+      expires=excluded.expires,status=excluded.status,amount=excluded.amount`)
+      .run(id,item.id,slot.start,slot.end,new Date(Date.now()+7200000).toISOString(),paid?'Confirmed':'Awaiting payment',payment.amount);
+    queueOrderMail(connection,id,'visit');
+    queueOrderMail(connection,id,'admin_visit');
     return true;
   });
-  if (!saved) redirect(url + '?' + new URLSearchParams({ date, issue: 'slot' }));
-  jar.set('outlet_cart', id, cookieOptions(60 * 60 * 24 * 30));
-  redirect('/checkout');
+  redirect('/order-confirmation/'+id+(saved?'':'?issue=slot')+'#appointment');
 }
 
 export async function clearVisit() {
@@ -129,3 +134,24 @@ export async function deleteCoupon(form) {
 
 
 
+
+export async function manageVisit(form) {
+  if (!(await adminSession())) redirect('/login');
+  const id = read(form,'id');
+  const saved = transaction(connection => {
+    const current = connection.prepare('SELECT * FROM appointments WHERE order_id=?').get(id);
+    if (!current || current.start!==read(form,'previous') || Date.parse(current.start)<=Date.now()
+      || !['Confirmed','Awaiting payment'].includes(visitStatus(current))) return false;
+    if (form.get('cancel')==='yes') {
+      connection.prepare("UPDATE appointments SET status='Cancelled' WHERE order_id=?").run(id);
+      queueOrderMail(connection,id,'visit_cancel');
+    } else {
+      const slot=slots(read(form,'date'),connection).find(t=>t.value===read(form,'time'));
+      if (!slot) return false;
+      connection.prepare('UPDATE appointments SET start=?,end=? WHERE order_id=?').run(slot.start,slot.end,id);
+      queueOrderMail(connection,id,'visit_move');
+    }
+    return true;
+  });
+  redirect('/admin/appointments?'+(saved?'saved=1':'issue=slot'));
+}

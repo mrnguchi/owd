@@ -1,6 +1,8 @@
+import {OrderUpdate} from './order-update';
+import {Desk, Overview, Orders, Inventory, Library, EmailAdmin} from './desk';
 import { ShopEvent } from './analytics';
 import { cartLines, db, money, products } from '../lib/db.mjs';
-import { changeCart, login, logout, updateOrder } from './actions';
+import { changeCart, login, logout } from './actions';
 import CheckoutForm from './checkout-form';
 import { paymentsEnabled } from '../lib/paymegate.mjs';
 import countries from 'country-list';
@@ -11,7 +13,7 @@ import { cartOptions, cartQuote } from '../lib/coupons.mjs';
 import { ArrowRight, ArrowLeft, ShoppingCart, LockKeyhole, CheckCircle2, Trash2, Truck, Minus, Plus } from 'lucide-react';
 import './basket.css';
 import { appointmentDue, visitMinimum, visitStatus } from '../lib/appointments.mjs';
-import { AppointmentsAdmin, CartOptions, CouponAdmin, EmailAdmin, OrderCommerce } from './commerce-controls';
+import { VisitCalendar, AppointmentsAdmin, CartOptions, CouponAdmin, OrderCommerce } from './commerce-controls';
 import { BlogAdmin, ProductAdmin } from './editorial-admin';
 import { Accounts, Messages } from './admin-controls';
 export function Cart({ id, query, drawer=false }) {
@@ -92,7 +94,7 @@ export function Checkout({ lines, query, id }) {
       <ShopEvent name="begin_checkout" payload={{currency:'USD',value:(quote.total-quote.shipping)/100,items:lines.map(({item,quantity})=>({item_id:item.id,item_name:item.title,price:item.price/100,quantity}))}}/>
     {query.issue && <p role="alert">{query.issue==='destination'?'We do not ship to that destination. Please choose another country.':query.issue==='slot'?<>This visit is no longer available. <a href="/cart">Review your cart</a> to update it.</>:'Check your contact details, delivery method and acceptance of the return policy.'}</p>}
     <CheckoutForm regions={regions} hosted={paymentsEnabled()&&!options.offer} offer={!!options.offer}
-      visit={options.visit?{date:options.visit.date,time:options.visit.time,due:money(appointmentDue(quote.total))}:null}
+      visitDue={lines.every(({item})=>item.inventory>=visitMinimum)?money(appointmentDue(quote.total-quote.shipping)):null}
       shipping={quote.shipping?money(quote.shipping):'Free'} baseTotal={money(quote.total-quote.shipping)} total={money(quote.total)} subtotal={money(quote.subtotal)}
       coupon={quote.coupon?{code:quote.coupon.code,saved:money(quote.coupon.discount)}:null}>
       {lines.map(({item,quantity})=><div className="reviewItem" key={item.id}>
@@ -108,33 +110,33 @@ export function Confirmation({ order, query }) {
   return <main className="jax-shell page-content"><h1>Order received</h1>
     {paid && <ShopEvent name="purchase" payload={{transaction_id:order.id.slice(0,12),currency:'USD',shipping:shipping/100,value:(order.total-shipping)/100,items:JSON.parse(order.items).map(item=>({item_id:item.id,item_name:item.title,price:item.price/100,quantity:item.quantity}))}}/>}<p>Order reference <strong>{order.id.slice(0, 12).toUpperCase()}</strong></p>
     <p>Status: {order.status}</p><p>Total {money(order.total)}.</p><OrderCommerce id={order.id} buyer issue={query.payment === "review"} />
+    <VisitCalendar order={order} query={query}/>
     <a href="/products">Continue browsing</a></main>;
 }
 
 export function Login({ query }) {
-  return <main className="jax-shell page-content"><h1>Admin sign in</h1>
+  return <main className="desk loginDesk"><section><img src="/brand/outlet-logo-transparent.png" width="180" alt="Outlet Wholesale Distributors"/><h1>Admin sign in</h1>
     {(process.env.ADMIN_PASSWORD?.length ?? 0) < 16 && <p className="notice">An administrator password must be configured on the server.</p>}
     {query.issue && <p className="notice" role="alert">{query.issue === 'limit' ? 'Too many attempts. Try again later.' : 'Sign-in failed.'}</p>}
-    <form action={login} className="form"><label>Administrator email<input name="email" type="email" autoComplete="username" /></label><label>Password<input name="password" type="password" autoComplete="current-password" required /></label><button className="jax-btn">Sign in</button></form>
+    <form action={login} className="form"><label>Administrator email (leave blank for owner)<input name="email" type="email" autoComplete="username" /></label><label>Password<input name="password" type="password" autoComplete="current-password" required /></label><button className="jax-btn">Sign in</button></form><a href="/">Return to store</a></section>
   </main>;
 }
 
 export function Admin({ section, id, query }) {
   let content;
-  const list = products(false);
+  const list = ['dashboard','products'].includes(section) ? products(false) : [];
   switch (section) {
     case 'dashboard':
-      content = <><h1>Dashboard</h1><p>{list.length} products</p><p>{db().prepare('SELECT COUNT(*) AS count FROM orders').get().count} orders</p><p>{db().prepare('SELECT COUNT(*) AS count FROM messages').get().count} messages</p></>;
+      content = <Overview list={list} query={query}/>;
       break;
     case 'products':
-      content = <ProductAdmin list={list} id={id} query={query} />;
+      content = !id ? <Inventory list={list} query={query}/> : <ProductAdmin list={list} id={id} query={query} />;
       break;
     case 'blog':
-      content = <BlogAdmin id={id} query={query} />;
+      content = !id ? <Library query={query}/> : <BlogAdmin id={id} query={query} />;
       break;
     case 'orders': {
-      const orders = db().prepare('SELECT * FROM orders ORDER BY created DESC').all();
-      const order = id && orders.find(entry => entry.id === id);
+      const order = id && db().prepare('SELECT * FROM orders WHERE id=?').get(id);
       if (id && !order) notFound();
       if (order) {
         const customer = JSON.parse(order.customer);
@@ -143,27 +145,40 @@ export function Admin({ section, id, query }) {
         const statuses = [];
         if (order.status === 'Paid') statuses.push('Fulfilled');
         if (['Pending review', 'Confirmed'].includes(order.status)) {
-          if (payment?.provider === 'MANUAL' && payment.status === 'Pending' && (!visit || visitStatus(visit) === 'Awaiting payment')) statuses.push('Paid');
+          if (payment?.provider === 'MANUAL' && payment.status === 'Pending' && (!visit || ['Awaiting payment','Expired','Cancelled'].includes(visitStatus(visit)))) statuses.push('Paid');
           if (!['Paid', 'Creating', 'Open', 'Review'].includes(payment?.status)) statuses.push('Cancelled');
         }
-        content = <><h1>Order {order.id.slice(0, 12).toUpperCase()}</h1><p>{customer.name} · {customer.email} · {customer.phone}</p><p>{customer.address}, {customer.city}, {customer.state} {customer.postalCode}</p>{customer.billing&&<p>Billing · {Object.values(customer.billing).filter(Boolean).join(' · ')}</p>}{customer.notes && <p>{customer.notes}</p>}
-          {JSON.parse(order.items).map(item => <div className="line" key={item.id}><span>{item.quantity} × {item.title}</span><span>{money(item.price * item.quantity)}</span></div>)}
-          <p><strong>{money(order.total)}</strong> · {order.status}</p><OrderCommerce id={id} />
-          {statuses.length > 0 && <form className="form" action={updateOrder}>
-            <input type="hidden" name="id" value={id} /><label>Status<select name="status" defaultValue={order.status}>{[order.status, ...statuses].map(status => <option key={status}>{status}</option>)}</select></label><button className="jax-btn">Update status</button>
-          </form>}
+        const context=db().prepare('SELECT * FROM order_options WHERE order_id=?').get(id);
+        const items=JSON.parse(order.items);
+        const address=c=>[c.address,c.city,c.state,c.postalCode,c.country].filter(Boolean).join(', ');
+        const contact=c=><><strong>{c.name}</strong><div>{c.company}</div><a href={'mailto:'+c.email}>{c.email}</a><div><a href={'tel:'+c.phone}>{c.phone}</a></div><p>{address(c)}</p></>;
+        const delivery={warehouse_pickup:'Warehouse pickup',freight_review:'Standard freight',export_coordination:'Export coordination'}[context?.delivery];
+        content = <><a href="/admin/orders">← All orders</a><h1>Order {order.id.slice(0, 12).toUpperCase()}</h1>
+          <p>{new Date(order.created).toLocaleString('en-US',{timeZone:'America/Los_Angeles'})} Pacific · {order.status}</p>
+          <div className="orderFacts">
+            <section><h2>Customer</h2>{contact(customer)}</section>
+            <section><h2>Billing</h2>{customer.billing?contact(customer.billing):customer.billingSame?'Same as customer':'No separate address provided'}</section>
+          </div>
+          <h2>{delivery||'Delivery'}</h2>{customer.notes&&<p>Notes · {customer.notes}</p>}
+          {items.map(item => <div className="line" key={item.id}><div><strong>{item.title}</strong><div>{item.quantity} × {money(item.price)}</div></div><strong>{money(item.price * item.quantity)}</strong></div>)}
+          {context&&<p>Subtotal · {money(context.subtotal)}</p>}
+          <OrderCommerce id={id} />
+          <p><strong>Order total · {money(order.total)}</strong></p>
+          {payment?.paid_at&&<p>Payment recorded {new Date(payment.paid_at).toLocaleString('en-US',{timeZone:'America/Los_Angeles'})} Pacific · Balance {money(order.total-payment.amount)}</p>}
+          {payment?.transaction_ref&&<p>Transaction · {payment.transaction_ref}</p>}
+          {statuses.length > 0 && <OrderUpdate key={id+order.status} id={id} current={order.status} statuses={statuses}/>}
         </>;
-      } else content = <><h1>Orders</h1>{orders.length ? orders.map(entry => <div className="line" key={entry.id}><a href={'/admin/orders/' + entry.id}>{entry.id.slice(0, 12).toUpperCase()}</a><span>{entry.status} · {money(entry.total)}</span></div>) : <p>No orders yet.</p>}</>;
+      } else content = <Orders query={query}/>;
       break;
     }
     case 'coupons':
       content = <CouponAdmin id={id} query={query} />;
       break;
     case 'appointments':
-      content = <AppointmentsAdmin />;
+      content = <AppointmentsAdmin query={query}/>;
       break;
     case 'email':
-      content = <EmailAdmin />;
+      content = <EmailAdmin query={query}/>;
       break;
     case 'messages':
     case 'chat':
@@ -175,7 +190,7 @@ export function Admin({ section, id, query }) {
     default:
       notFound();
   }
-  return <main className="jax-shell page-content"><nav className="subnav" aria-label="Administration"><a href="/admin/dashboard">Dashboard</a><a href="/admin/products">Products</a><a href="/admin/orders">Orders</a><a href="/admin/messages">Messages</a><a href="/admin/coupons">Coupons</a><a href="/admin/appointments">Appointments</a><a href="/admin/email">Email</a><a href="/admin/blog">Blog</a><a href="/admin/admins">Administrators</a><form action={logout}><button>Sign out</button></form></nav>{content}</main>;
+  return <Desk section={section} id={id} signout={logout}>{content}</Desk>;
 }
 
 

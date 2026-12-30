@@ -11,7 +11,7 @@ import { ArrowRight, CalendarDays, PackageCheck, ShoppingCart, Truck } from 'luc
 import { Picker, Sort, Gallery, Showcase } from './shop-controls';
 import CartPrompt from './cart-prompt';
 export { default as Inquiry } from './contact';
-import { money, products } from '../lib/db.mjs';
+import { db, money, products } from '../lib/db.mjs';
 import { categories, cleanHtml, plainText } from '../lib/content.mjs';
 
 import { visitMinimum, visitThreshold, visitPercent } from '../lib/appointments.mjs';
@@ -66,7 +66,8 @@ function BuyerGuides({photo}) {
   </section>;
 }
 
-export function Home() {
+export function Home({cartId}) {
+  const orders=cartId?db().prepare("SELECT id FROM orders WHERE cart_id=? AND status IN ('Paid','Pending review','Confirmed') ORDER BY created DESC").all(cartId):[];
   const inventory = products().filter(item => item.inventory > 0);
   const photographed = inventory.filter(item => item.images[0].startsWith('/uploads/'));
   const heroLots = [
@@ -97,6 +98,10 @@ export function Home() {
       </div>
       <Showcase slides={slides}/>
     </section>
+    <div className="visitBanner"><CalendarDays size={30}/><div><strong>Planning a warehouse visit?</strong><p>Place your order first, then choose a time on your confirmation page. Visits are by appointment only.</p></div>
+      <nav>{orders.map(({id})=><a key={id} href={'/order-confirmation/'+id+'#appointment'}>Manage visit · {id.slice(0,12).toUpperCase()} <ArrowRight size={16}/></a>)}
+      <a href="/faq#visits">How to book <ArrowRight size={16}/></a></nav>
+    </div>
     <section id="categories">
       <div className="section-title"><div><p className="kicker">Inventory catalog</p><h2>Browse by category</h2></div><SearchButton label="Search products or brands"/></div>
       <nav className="department-strip" aria-label="Shop by category">
@@ -248,7 +253,7 @@ export function ProductDetail({ item }) {
       <aside><p className="kicker">Lot overview</p><h2>{money(item.price)}</h2>
       <dl>{[['Availability',inquiry?'Ask sales to confirm':item.inventory?item.inventory+' available':'Out of stock'],['Lot size',item.lotSize],['Cost per unit',unitCost],['Condition',item.condition||'Contact us to confirm'],['Warehouse',item.warehouse],['Standard U.S. shipping','$85 per pallet · Free at $4,900+']].filter(row=>row[1]).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
       <AddToCart item={item} quantity />
-      {item.inventory >= visitMinimum && <a href={'/products/'+item.slug+'/warehouse-visit'}><CalendarDays size={18}/>Schedule a warehouse visit</a>}
+      <a href="/faq#visits"><CalendarDays size={18}/>Warehouse visits after checkout</a>
       {!inquiry && <a href={'/contact-us?lot='+encodeURIComponent(item.slug)}>Ask about this lot <ArrowRight size={16}/></a>}</aside>
     </div>
     {item.description && <section className="moreLot"><h2>Buying notes</h2><RichText html={item.buyingNotes || item.description}/></section>}

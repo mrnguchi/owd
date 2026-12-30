@@ -10,7 +10,7 @@ import {Picker} from './shop-controls';
 
 const methods=[
  ['freight_review','Standard Freight','Standard U.S. shipping is $85 per pallet. Free on merchandise subtotals of $4,900 or more before coupons.'],
- ['warehouse_pickup','Warehouse Pickup','A confirmed appointment is required. No walk-ins.'],
+ ['warehouse_pickup','Warehouse Pickup','Choose a time after placing your order. Wait for confirmation before traveling.'],
  ['export_coordination','Export Coordination','Our team coordinates with your freight forwarder. Export costs are reviewed separately.']
 ];
 
@@ -36,8 +36,9 @@ function SubmitOrder({blocked}){
   return <button type="submit" className="jax-btn" disabled={pending||blocked}><LockKeyhole size={18}/>{pending?'Submitting…':'Submit order'}</button>
 }
 
-export default function CheckoutForm({regions,hosted,offer,visit,total,baseTotal,shipping,subtotal,coupon,children}){
-  const [delivery,setDelivery]=useState(visit?'warehouse_pickup':'freight_review');
+export default function CheckoutForm({regions,hosted,offer,visitDue,total,baseTotal,shipping,subtotal,coupon,children}){
+  const [delivery,setDelivery]=useState('freight_review');
+  const [inspection,setInspection]=useState(false);
   const pickup=delivery==='warehouse_pickup';
   const exporting=delivery==='export_coordination';
   const [same,setSame]=useState(true);
@@ -79,9 +80,8 @@ export default function CheckoutForm({regions,hosted,offer,visit,total,baseTotal
       <section>
         <h2>Delivery method</h2>
         <div className="fieldPairs">
-          {visit?<div className="wideField visitNote"><input type="hidden" name="delivery" value="warehouse_pickup"/>
-            <strong>Warehouse visit</strong><p>{visit.date} at {visit.time} Pacific. Payment confirms your appointment.</p></div>:
-            <Choices label="Delivery method" name="delivery" options={methods} value={delivery} choose={changeDelivery} disableFreight={country!=='US'}/>}
+          <Choices label="Delivery method" name="delivery" options={methods} value={delivery} choose={changeDelivery} disableFreight={country!=='US'}/>
+          {pickup&&visitDue&&<label className="wideField termsCheck"><input type="checkbox" name="inspection" value="yes" checked={inspection} onChange={e=>setInspection(e.target.checked)}/><span>Inspect before pickup. Pay {visitDue} toward your order and schedule your visit after placing the order.</span></label>}
           <div className="wideField" id="destination">
             <Picker onChange={changeCountry} name="country" label={pickup?'Contact country':'Country'} value={country} icon={<Globe size={19}/>} options={regions} required/>
             {blocked?<p className="destinationWarning" role="alert">We don’t ship to {countryName} at this time. Choose another destination or <a href="/contact-us" target="_blank" rel="noopener">contact our team</a> for help.</p>:
@@ -135,7 +135,7 @@ export default function CheckoutForm({regions,hosted,offer,visit,total,baseTotal
         <div><dt>{pickup?'Warehouse pickup':exporting?'Export shipping':'Standard U.S. shipping'}</dt><dd>{blocked?'Unavailable':exporting?'For review':pickup?'Free':shipping}</dd></div>
         {coupon&&<div><dt>Coupon · {coupon.code}</dt><dd>−{coupon.saved}</dd></div>}
         <div className="purchaseTotal"><dt>Total</dt><dd>{pickup||exporting?baseTotal:total}</dd></div>
-        {visit&&<div><dt>Due to reserve</dt><dd>{visit.due}</dd></div>}
+        {pickup&&inspection&&visitDue&&<div><dt>Due for inspection</dt><dd>{visitDue}</dd></div>}
       </dl>
       <label className="termsCheck"><input type="checkbox" name="terms" value="yes" required/><span>I accept the <a href="/return-refund" target="_blank" rel="noopener">returns and refund policy</a>. <b>*</b></span></label>
       {blocked&&<p role="alert">Shipping unavailable. <a href="#destination">Change country</a> to continue.</p>}
