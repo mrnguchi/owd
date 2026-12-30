@@ -129,7 +129,18 @@ export async function inquiry(form) {
   const target = product ? '/products/' + encodeURIComponent(product.slug) + '/warehouse-visit' : '/contact-us';
   const details = { ...contact(form), company:field(form,'company'), topic:field(form,'topic',80), reference:field(form,'reference'), message: field(form, 'message', 4000), ...(product ? { product: product.title, productId: requestedProduct } : {}) };
   if (!validContact(details) || !details.message || (requestedProduct && !product)) redirect(target + '?issue=details');
-  db().prepare('INSERT INTO messages VALUES (?, ?, ?, ?)').run(token(), product ? 'Warehouse visit request' : 'Contact', JSON.stringify(details), new Date().toISOString());
+  transaction(connection => {
+    const id = token();
+    const created = new Date().toISOString();
+    const subject = product ? 'Warehouse visit request' : 'Contact';
+    connection.prepare('INSERT INTO messages VALUES (?, ?, ?, ?)').run(id, subject, JSON.stringify(details), created);
+    const recipient = process.env.ORDER_EMAIL_ADMIN;
+    if (recipient) {
+      const body = Object.entries(details).filter(([, value]) => value).map(([key, value]) => key + ': ' + value).join('\n');
+      connection.prepare('INSERT INTO mail_queue (id, stage, recipient, subject, body, created) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(id, 'inquiry', recipient, 'OWD · ' + subject, body, created);
+    }
+  });
   redirect(target + (product?'?sent=1':'?sent=1#message'));
 }
 
