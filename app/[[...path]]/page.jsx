@@ -170,7 +170,7 @@ export default async function SitePage({ params, searchParams }) {
       if (lines.some(({ item, quantity }) => !item || item.inventory < quantity)) redirect('/cart?issue=stock');
       return <Checkout lines={lines} query={query} id={id} />;
     }
-    const order = id && db().prepare('SELECT id, status, total FROM orders WHERE id = ? AND cart_id = ?').get(slug, id);
+    const order = id && db().prepare('SELECT id, status, total, customer, items FROM orders WHERE id = ? AND cart_id = ?').get(slug, id);
     if (order) return <Confirmation order={order} query={query} />;
     notFound();
   }
