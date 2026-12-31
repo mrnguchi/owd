@@ -1,3 +1,4 @@
+import LiveChat from './live-chat';
 import { AnalyticsSettings } from './analytics';
 import {call, phone, whatsapp} from '../lib/business.mjs';
 import {ArrowRight,ArrowUp,Mail,Phone} from 'lucide-react';
@@ -63,6 +64,7 @@ export default async function StoreLayout({ children, params }) {
       <nav><strong>Customer care</strong><a href="/shipping">Shipping &amp; pickup</a><a href="/return-refund">Returns &amp; refunds</a><a href="/contact-us">Contact support</a></nav>
       <nav><strong>Company</strong><a href="/about-us">About us</a><a href="/blog">Buyer resources</a><a href="/faq">FAQs</a></nav>
     </div><div className="jax-shell credit"><span>© {new Date().getFullYear()} Outlet Wholesale Distributors</span><AnalyticsSettings/><a href="#">Back to top <ArrowUp size={16}/></a></div></footer>
+    <LiveChat/>
     <a className="floatingChat floatingCall" href={call} aria-label={'Call sales at '+phone} title={'Call '+phone}><Phone size={25}/></a>
     <a className="floatingChat" href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" title="Chat on WhatsApp">
       <img src="/brand/whatsapp.svg" alt="" width="35" height="40"/>

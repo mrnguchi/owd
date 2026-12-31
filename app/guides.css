@@ -79,3 +79,15 @@ footer.endSite{padding-block:clamp(52px,4.5vw,74px) 40px}
 .floatingChat.floatingCall { background:#c44106; color:white; bottom:calc(94px + env(safe-area-inset-bottom)) }
 .floatingChat.floatingCall:hover { background:#a63604; color:white }
 @media(max-width:640px){.floatingChat.floatingCall{bottom:calc(76px + env(safe-area-inset-bottom))}}
+
+.floatingChat.liveLauncher{bottom:calc(166px + env(safe-area-inset-bottom));background:#292929;color:white;padding:0;border:0;cursor:pointer}
+.floatingChat.liveLauncher:hover{background:#414141}
+
+.chatFallback{position:fixed;bottom:calc(166px + env(safe-area-inset-bottom));right:94px;z-index:13;background:white;color:#292929;font-size:14px;max-width:min(240px,65vw);padding:12px;border-radius:12px;box-shadow:0 4px 20px #0002}
+.chatFallback a{color:#b33b00;text-decoration:underline}
+@media(max-width:640px){
+ .floatingChat.liveLauncher{bottom:calc(138px + env(safe-area-inset-bottom))}
+ .chatFallback{bottom:calc(138px + env(safe-area-inset-bottom));right:76px}
+}
+
+.liveLauncher[data-chat="open"],.liveLauncher[data-chat="open"]~.floatingChat{visibility:hidden}
