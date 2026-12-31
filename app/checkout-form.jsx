@@ -10,7 +10,7 @@ import {Picker} from './shop-controls';
 
 const methods=[
  ['freight_review','Standard Freight','Standard U.S. shipping is $85 per pallet. Free on merchandise subtotals of $4,900 or more before coupons.'],
- ['warehouse_pickup','Warehouse Pickup','Choose a time after placing your order. Wait for confirmation before traveling.'],
+ ['warehouse_pickup','Warehouse Pickup','Pay 50% to reserve stock and choose a time. Wait for confirmation before traveling.'],
  ['export_coordination','Export Coordination','Our team coordinates with your freight forwarder. Export costs are reviewed separately.']
 ];
 
@@ -36,9 +36,8 @@ function SubmitOrder({blocked}){
   return <button type="submit" className="jax-btn" disabled={pending||blocked}><LockKeyhole size={18}/>{pending?'Submitting…':'Submit order'}</button>
 }
 
-export default function CheckoutForm({regions,hosted,offer,visitDue,total,baseTotal,shipping,subtotal,savings,coupon,children}){
+export default function CheckoutForm({regions,hosted,offer,visitDue,pickupBalance,total,baseTotal,shipping,subtotal,savings,coupon,children}){
   const [delivery,setDelivery]=useState('freight_review');
-  const [inspection,setInspection]=useState(false);
   const pickup=delivery==='warehouse_pickup';
   const exporting=delivery==='export_coordination';
   const [same,setSame]=useState(true);
@@ -56,7 +55,7 @@ export default function CheckoutForm({regions,hosted,offer,visitDue,total,baseTo
   const [bill,setBill]=useState('US');
   const [fields,setFields]=useState({});
   const [choice,setChoice]=useState('');
-  const payments=manualMethods(country,same?country:bill,pickup);
+  const payments=manualMethods(country,same?country:bill);
   if(hosted&&!exporting)payments.push(['PAYMEGATE','PayMeGate','Continue to the hosted payment page after submitting your order.']);
   const payment=payments.find(([key])=>key===choice)||payments[0];
   const location=(prefix,code)=>[...prefix.map(key=>fields[key]),code].filter(Boolean).join(', ');
@@ -81,7 +80,7 @@ export default function CheckoutForm({regions,hosted,offer,visitDue,total,baseTo
         <h2>Delivery method</h2>
         <div className="fieldPairs">
           <Choices label="Delivery method" name="delivery" options={methods} value={delivery} choose={changeDelivery} disableFreight={country!=='US'}/>
-          {pickup&&payment[0]!=='CASH'&&visitDue&&<label className="wideField termsCheck"><input type="checkbox" name="inspection" value="yes" checked={inspection} onChange={e=>setInspection(e.target.checked)}/><span>Inspect before pickup. Pay {visitDue} toward your order and schedule your visit after placing the order.</span></label>}
+          {pickup&&<p className="wideField">A 50% deposit reserves your merchandise and unlocks appointment booking. Pay the rest at pickup. Wait for a confirmed time before traveling.</p>}
           <div className="wideField" id="destination">
             <Picker onChange={changeCountry} name="country" label={pickup?'Contact country':'Country'} value={country} icon={<Globe size={19}/>} options={regions} required/>
             {blocked?<p className="destinationWarning" role="alert">We don’t ship to {countryName} at this time. Choose another destination or <a href="/contact-us" target="_blank" rel="noopener">contact our team</a> for help.</p>:
@@ -121,7 +120,7 @@ export default function CheckoutForm({regions,hosted,offer,visitDue,total,baseTo
         {[
           ['Customer',fields.name,fields.email],
           ['Shipping',methods.find(([key])=>key===delivery)[1],shippingAddress],
-          ['Payment',payment[1],payment[0]==='CASH'?payment[2]:payment[0]==='PAYMEGATE'?'Continue to PayMeGate after submitting.':'Contact support for instructions after ordering.'],
+          ['Payment',payment[1],payment[0]==='PAYMEGATE'?'Continue to PayMeGate after submitting.':'Contact support for instructions after ordering.'],
           ['Billing',same?fields.name:fields.billingName,billAddress]
         ].map(([label,title,detail])=><div key={label}><small>{label}</small><strong>{title||'Not provided'}</strong>{detail||'Not provided'}</div>)}
        </div>
@@ -136,7 +135,7 @@ export default function CheckoutForm({regions,hosted,offer,visitDue,total,baseTo
         <div><dt>{pickup?'Warehouse pickup':exporting?'Export shipping':'Standard U.S. shipping'}</dt><dd>{blocked?'Unavailable':exporting?'For review':pickup?'Free':shipping}</dd></div>
         {coupon&&<div><dt>Coupon · {coupon.code}</dt><dd>−{coupon.saved}</dd></div>}
         <div className="purchaseTotal"><dt>Total</dt><dd>{pickup||exporting?baseTotal:total}</dd></div>
-        {pickup&&payment[0]!=='CASH'&&inspection&&visitDue&&<div><dt>Due for inspection</dt><dd>{visitDue}</dd></div>}
+        {pickup&&<><div><dt>Deposit due (50%)</dt><dd>{visitDue}</dd></div><div><dt>Balance at pickup</dt><dd>{pickupBalance}</dd></div></>}
       </dl>
       <label className="termsCheck"><input type="checkbox" name="terms" value="yes" required/><span>I accept the <a href="/return-refund" target="_blank" rel="noopener">returns and refund policy</a>. <b>*</b></span></label>
       {blocked&&<p role="alert">Shipping unavailable. <a href="#destination">Change country</a> to continue.</p>}

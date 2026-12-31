@@ -6,6 +6,8 @@ import { Picker } from './shop-controls';
 import { updateOrder } from './actions';
 
 const actions = {
+  'Record deposit':['Record deposit','I verified the deposit. Reserve the merchandise and email a receipt.'],
+  'Collect balance':['Record balance payment','I have collected the remaining balance in full. Send a final receipt.'],
   Paid: ['Mark paid', 'I verified the payment and want to send a payment confirmation.'],
   Cancelled: ['Cancel order', 'Cancel this order and return the items to stock.'],
   Fulfilled: ['Mark fulfilled', 'The order is complete and ready for a fulfillment notification.']

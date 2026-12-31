@@ -97,7 +97,7 @@ export function Home() {
       </div>
       <Showcase slides={slides}/>
     </section>
-    <div className="visitBanner"><img src="/brand/visit-calendar.png" width="64" height="64" alt=""/><div><strong>Planning a warehouse visit?</strong><p>Place your order first, then choose a time on your confirmation page. Visits are by appointment only.</p></div>
+    <div className="visitBanner"><img src="/brand/visit-calendar.png" width="64" height="64" alt=""/><div><strong>Planning a warehouse visit?</strong><p>For pickup, pay a 50% deposit after ordering, then choose a time. Visits are by appointment only.</p></div>
       <nav><a className="viewPurchases" href="/orders">View orders <ArrowRight size={16}/></a>
       <a href="/faq#visits">How to book <ArrowRight size={16}/></a></nav>
     </div>

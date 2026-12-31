@@ -49,11 +49,10 @@ export default function CartPrompt({product,title,price,max,threshold,percent,el
       <h2 id={id}>Warehouse visits and payment</h2>
       <p className="reviewLot">{title} × {amount}</p>
       <ul>
-        <li><strong>Standard orders</strong> require full payment. Your order stays pending until payment is confirmed.</li>
-        <li><strong>Eligible pickup inspections</strong> require full payment on orders under {threshold}. For orders of {threshold} or more, {percent}% is due before the visit. This payment counts toward your total.</li>
-        <li>Book on your confirmation page after placing an order. Cash visits require staff approval and full payment on arrival. Other unpaid slots are held for two hours. No walk-ins.</li>
+        <li>Shipping orders require full payment.</li>
+        <li>Warehouse pickup requires a 50% deposit to reserve your merchandise. Pay the balance at pickup.</li>
+        <li>After deposit confirmation, choose a time on your order page. No walk-ins.</li>
       </ul>
-      {!eligible && <p><strong>This lot requires full payment.</strong></p>}
       <p>See our <a href="/return-refund" target="_blank" rel="noopener">returns and refund policy</a> for refund details.</p>
       <div className="reviewButtons">
         <button type="button" disabled={pending} onClick={()=>dialog.current.close()}>Cancel</button>

@@ -97,7 +97,7 @@ export function Checkout({ lines, query, id }) {
       <ShopEvent name="begin_checkout" payload={{currency:'USD',value:(quote.total-quote.shipping)/100,items:lines.map(({item,quantity})=>({item_id:item.id,item_name:item.title,price:item.price/100,quantity}))}}/>
     {query.issue && <p role="alert">{query.issue==='price'?'Your subtotal changed. Please review the updated prices before placing your order.':query.issue==='destination'?'We do not ship to that destination. Please choose another country.':query.issue==='slot'?<>This visit is no longer available. <a href="/cart">Review your cart</a> to update it.</>:'Check your contact details, delivery method and acceptance of the return policy.'}</p>}
     <CheckoutForm regions={regions} hosted={paymentsEnabled()&&!options.offer} offer={!!options.offer}
-      visitDue={lines.every(({item})=>item.inventory>=visitMinimum)?money(appointmentDue(quote.total-quote.shipping)):null}
+      visitDue={money(appointmentDue(quote.total-quote.shipping))} pickupBalance={money(Math.floor((quote.total-quote.shipping)/2))}
       shipping={quote.shipping?money(quote.shipping):'Free'} baseTotal={money(quote.total-quote.shipping)} total={money(quote.total)} subtotal={money(quote.subtotal)} savings={quote.savings?money(quote.savings):null}
       coupon={quote.coupon?{code:quote.coupon.code,saved:money(quote.coupon.discount)}:null}>
       <input type="hidden" name="reviewedSubtotal" value={quote.subtotal}/>
@@ -203,9 +203,10 @@ export function Admin({ section, id, query }) {
         const payment = db().prepare('SELECT * FROM payments WHERE order_id = ?').get(id);
         const visit = db().prepare('SELECT * FROM appointments WHERE order_id = ?').get(id);
         const statuses = [];
+        if(order.status==='Deposit paid') statuses.push('Collect balance');
         if (order.status === 'Paid') statuses.push('Fulfilled');
         if (['Pending review', 'Confirmed'].includes(order.status)) {
-          if (payment?.provider === 'MANUAL' && payment.status === 'Pending' && (!visit || ['Awaiting payment','Confirmed','Expired','Cancelled'].includes(visitStatus(visit)))) statuses.push('Paid');
+          if (payment?.provider === 'MANUAL' && payment.status === 'Pending' && (!visit || ['Awaiting payment','Confirmed','Expired','Cancelled','Cash requested'].includes(visitStatus(visit)))) statuses.push(payment.amount<order.total?'Record deposit':'Paid');
           if (!['Paid', 'Creating', 'Open', 'Review'].includes(payment?.status)) statuses.push('Cancelled');
         }
         const context=db().prepare('SELECT * FROM order_options WHERE order_id=?').get(id);
@@ -224,7 +225,7 @@ export function Admin({ section, id, query }) {
           {context&&<p>Subtotal · {money(context.subtotal)}</p>}
           <OrderCommerce id={id} />
           <p><strong>Order total · {money(order.total)}</strong></p>
-          {payment?.paid_at&&<p>Payment recorded {new Date(payment.paid_at).toLocaleString('en-US',{timeZone:'America/Los_Angeles'})} Pacific · Balance {money(order.total-payment.amount)}</p>}
+          {payment?.paid_at&&<p>Payment recorded {new Date(payment.paid_at).toLocaleString('en-US',{timeZone:'America/Los_Angeles'})} Pacific · Balance {money(db().prepare('SELECT 1 FROM pickup_balances WHERE order_id=?').get(id)?0:order.total-payment.amount)}</p>}
           {payment?.transaction_ref&&<p>Transaction · {payment.transaction_ref}</p>}
           {statuses.length > 0 && <OrderUpdate key={id+order.status} id={id} current={order.status} statuses={statuses}/>}
         </>;

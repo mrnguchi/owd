@@ -1,5 +1,5 @@
 import nodemailer from 'nodemailer';
-import PDFDocument from 'pdfkit';
+import {receipt} from './receipt.mjs';
 import { db, transaction } from '../lib/db.mjs';
 
 if (process.env.MAIL_ENABLED !== 'true') {
@@ -17,19 +17,6 @@ const mailer = nodemailer.createTransport({
   connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 30000,
 });
 
-function receipt(body) {
-  return new Promise((resolve, reject) => {
-    const pdf = new PDFDocument({ margin: 54 });
-    const chunks = [];
-    pdf.on('data', chunk => chunks.push(chunk));
-    pdf.on('end', () => resolve(Buffer.concat(chunks)));
-    pdf.on('error', reject);
-    pdf.fontSize(20).text('Payment receipt').moveDown();
-    pdf.fontSize(11).text(body);
-    pdf.end();
-  });
-}
-
 let delivered = 0;
 let failed = 0;
 for (let count = 0; count < 25; count++) {
@@ -43,7 +30,7 @@ for (let count = 0; count < 25; count++) {
   });
   if (!mail) break;
   try {
-    const attachments = mail.stage === 'paid' ? [{ filename: 'payment-receipt.pdf', content: await receipt(mail.body) }] : [];
+    const attachments = ['paid','balance'].includes(mail.stage) ? [{ filename: 'payment-receipt.pdf', content: await receipt(db(),mail) }] : [];
     await mailer.sendMail({
       from: SMTP_FROM, to: mail.recipient, subject: mail.subject, text: mail.body, attachments,
       messageId: '<' + mail.id + '@' + (new URL(process.env.SITE_URL || 'http://localhost').hostname) + '>',

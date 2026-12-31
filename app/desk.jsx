@@ -42,8 +42,8 @@ export function Overview({list,query}){
  const days=[7,30,90].includes(+query.days)?+query.days:30;
  const today=DateTime.now().setZone(zone).startOf('day');
  const first=today.minus({days:days-1});
- const rows=db().prepare('SELECT o.created,o.status,coalesce(p.amount,o.total) total FROM orders o LEFT JOIN payments p ON p.order_id=o.id WHERE o.created>=? ORDER BY o.created').all(first.toUTC().toISO());
- const paid=rows.filter(r=>['Paid','Fulfilled'].includes(r.status));
+ const rows=db().prepare('SELECT o.created,o.status,coalesce(p.amount,o.total)+coalesce(b.amount,0) total FROM orders o LEFT JOIN payments p ON p.order_id=o.id LEFT JOIN pickup_balances b ON b.order_id=o.id WHERE o.created>=? ORDER BY o.created').all(first.toUTC().toISO());
+ const paid=rows.filter(r=>['Paid','Fulfilled','Deposit paid'].includes(r.status));
  const sales=paid.reduce((s,r)=>s+r.total,0);
  const pending=count("SELECT count(*) n FROM orders WHERE status IN ('Pending review','Payment review required','Confirmed')");
  const ready=count("SELECT count(*) n FROM orders WHERE status='Paid'");
@@ -66,8 +66,8 @@ export function Overview({list,query}){
   </Heading>
   <div className="deskGrid">
     <section className="deskPanel salesTile">
-     <div className="deskBetween"><span><Wallet size={18}/> Paid sales</span><small>USD</small></div>
-     <strong>{money(sales)}</strong><p>{paid.length} paid or fulfilled · Last {days} days</p>
+     <div className="deskBetween"><span><Wallet size={18}/> Payments received</span><small>USD</small></div>
+     <strong>{money(sales)}</strong><p>{paid.length} orders with payment · Last {days} days</p>
      <div className="deskActions"><a href="/admin/orders">View orders <ArrowRight size={16}/></a><a href="/admin/products/new"><Plus size={16}/>Add lot</a></div>
     </section>
     <div className="deskStats">{[
@@ -133,7 +133,7 @@ export function Orders({query,compact=false}){
   return {url:'/admin/orders/'+o.id,name:ref,tags:[o.status,...(['Pending review','Confirmed','Payment review required'].includes(o.status)?['Review']:[])],search:[ref,o.email,o.name].join(' '),
    cells:[ref,o.name,money(o.total),<Badge key="status" value={o.status}/>,DateTime.fromISO(o.created).setZone(zone).toFormat('MMM d, yy')]}
  });
- return <Table title="Orders" section={compact?'dashboard':'orders'} query={query} compact={compact} filters={['Review','Paid','Fulfilled','Cancelled']} headers={['Order ID','Customer','Total','Status','Date']} rows={rows}/>
+ return <Table title="Orders" section={compact?'dashboard':'orders'} query={query} compact={compact} filters={['Review','Deposit paid','Paid','Fulfilled','Cancelled']} headers={['Order ID','Customer','Total','Status','Date']} rows={rows}/>
 }
 
 export function Inventory({list,query}){

@@ -12,7 +12,7 @@ function Submit({paid,chosen}){
   return <button className="jax-btn" disabled={!chosen||pending}>{pending?'Checking availability…':paid?'Confirm appointment':'Request appointment'}<ArrowRight size={17}/></button>;
 }
 
-export default function VisitPicker({days,id,paid,issue,cash}){
+export default function VisitPicker({days,id,paid,issue}){
   const [date,setDate]=useState('');
   const [time,setTime]=useState('');
   const [open,setOpen]=useState(false);
@@ -63,7 +63,7 @@ export default function VisitPicker({days,id,paid,issue,cash}){
           return <label key={value}><input type="radio" name="time" value={value} required checked={value===time} onChange={()=>setTime(value)}/>{Number(hour)%12||12}:{min} {Number(hour)>=12?'PM':'AM'}</label>
         })}
       </fieldset>}
-      {cash?<p>We’ll hold your time for 24 hours for staff review. Wait for approval before traveling and bring the full amount in cash.</p>:!paid&&<p className="holdInfo">We’ll hold your time for two hours while payment is pending. Wait for confirmation before traveling.</p>}
+      {!paid&&<p className="holdInfo">We’ll hold your time for two hours while payment is pending. Wait for confirmation before traveling.</p>}
       {days[date]&&<Submit paid={paid} chosen={!!time}/>}
     </form>}
   </section>

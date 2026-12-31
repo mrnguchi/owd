@@ -9,7 +9,8 @@ import { cartItems, cartLines, db, transaction } from '../lib/db.mjs';
 import { adminSession, cookieOptions, passwordMatches, token } from '../lib/session.mjs';
 
 import { cartOptions, cartQuote } from '../lib/coupons.mjs';
-import { appointmentDue, visitMinimum, visitStatus } from '../lib/appointments.mjs';
+import {reservePickup} from '../lib/pickup.mjs';
+import { appointmentDue, visitStatus } from '../lib/appointments.mjs';
 import { initiatePayment, paymentsEnabled } from '../lib/paymegate.mjs';
 import { queueOrderMail } from '../lib/mail.mjs';
 import { checkAccount } from '../lib/admin-accounts.mjs';
@@ -68,7 +69,7 @@ export async function placeOrder(form) {
   customer.billingSame=!separate;
   if(separate) customer.billing=billing;
   const selected=field(form,'payment');
-  const preference=manualMethods(customer.country,billing.country,destination==='warehouse_pickup').find(([key])=>key===selected);
+  const preference=manualMethods(customer.country,billing.country).find(([key])=>key===selected);
   if(preference) customer.paymentPreference=preference[1];
   const method=preference?'MANUAL':selected;
   const orderId = token();
@@ -86,16 +87,15 @@ export async function placeOrder(form) {
       || !/^[A-Z]{2}$/.test(customer.country)
       || (delivery === 'freight_review' && customer.country !== 'US')
       || (delivery !== 'warehouse_pickup' && (!customer.address || !customer.city || !customer.state || !customer.postalCode))) return 'details';
-    const inspection = selected!=='CASH' && delivery === 'warehouse_pickup' && form.get('inspection') === 'yes' && lines.every(({item})=>item.inventory>=visitMinimum);
-    if (form.get('inspection') === 'yes' && !inspection) return 'stock';
-    const payable = inspection ? appointmentDue(quote.total) : quote.total;
+    customer.pickupDeposit = delivery==='warehouse_pickup' && quote.total>0;
+    const payable = customer.pickupDeposit ? appointmentDue(quote.total) : quote.total;
     const manualOnly = delivery === 'export_coordination' || Boolean(options.offer);
     if (!['MANUAL', 'PAYMEGATE'].includes(method) || (method === 'PAYMEGATE' && (!paymentsEnabled() || manualOnly))) return 'details';
     const provider = payable > 0 ? method : 'NONE';
     const paid = !payable && !manualOnly;
     const items = lines.map(({ item, quantity }) => ({ id: item.id, title: item.title, price: item.price, ...(item.regularPrice?{regularPrice:item.regularPrice}:{}), quantity }));
     const reduceStock = connection.prepare('UPDATE products SET inventory = inventory - ? WHERE id = ?');
-    for (const item of items) reduceStock.run(item.quantity, item.id);
+    if (!customer.pickupDeposit) for (const item of items) reduceStock.run(item.quantity, item.id);
     const now = new Date();
     connection.prepare('INSERT INTO orders (id, cart_id, customer, items, total, created, status) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(orderId, id, JSON.stringify(customer), JSON.stringify(items), quote.total, now.toISOString(), paid ? 'Paid' : 'Pending review');
@@ -188,27 +188,38 @@ export async function logout() {
 export async function updateOrder(form) {
   if (!(await adminSession())) redirect('/login');
   const id = field(form, 'id');
-  const status = field(form, 'status');
+  let status = field(form, 'status');
   transaction(connection => {
-    const row = connection.prepare('SELECT items, status FROM orders WHERE id = ?').get(id);
+    const row = connection.prepare('SELECT items, status, total, customer FROM orders WHERE id = ?').get(id);
     if (!row || row.status === status || ['Cancelled', 'Fulfilled', 'Payment review required'].includes(row.status)) return;
     const payment = connection.prepare('SELECT * FROM payments WHERE order_id = ?').get(id);
     const visit = connection.prepare('SELECT * FROM appointments WHERE order_id = ?').get(id);
     if (status === 'Cancelled' && row.status !== 'Paid' && !['Paid', 'Creating', 'Open', 'Review'].includes(payment?.status)) {
       const restore = connection.prepare('UPDATE products SET inventory = inventory + ? WHERE id = ?');
-      for (const item of JSON.parse(row.items)) restore.run(item.quantity, item.id);
+      if (!JSON.parse(row.customer).pickupDeposit) for (const item of JSON.parse(row.items)) restore.run(item.quantity, item.id);
       const options = connection.prepare('SELECT coupon FROM order_options WHERE order_id = ?').get(id);
       if (options?.coupon) connection.prepare('UPDATE coupons SET usage_count = MAX(0, usage_count - 1) WHERE code = ?').run(options.coupon);
       connection.prepare("UPDATE appointments SET status = 'Cancelled' WHERE order_id = ?").run(id);
       connection.prepare("UPDATE payments SET status = 'Cancelled' WHERE order_id = ?").run(id);
-    } else if (status === 'Paid' && payment?.provider === 'MANUAL' && payment.status === 'Pending' && (!visit || ['Awaiting payment','Confirmed','Expired','Cancelled'].includes(visitStatus(visit)))) {
+    } else if (status==='Collect balance' && row.status==='Deposit paid' && payment?.status==='Paid' && row.total>payment.amount) {
+      connection.prepare('INSERT INTO pickup_balances VALUES (?,?,?)').run(id,row.total-payment.amount,new Date().toISOString());
+      connection.prepare("UPDATE orders SET status='Paid' WHERE id=?").run(id);
+      queueOrderMail(connection,id,'balance');
+      return;
+    } else if ((status === 'Paid' || status==='Record deposit') && payment?.provider === 'MANUAL' && payment.status === 'Pending' && (!visit || ['Awaiting payment','Confirmed','Expired','Cancelled','Cash requested'].includes(visitStatus(visit)))) {
       connection.prepare("UPDATE payments SET status = 'Paid', paid_at = ? WHERE order_id = ?").run(new Date().toISOString(), id);
-      if (visit && visitStatus(visit)==='Awaiting payment') connection.prepare("UPDATE appointments SET status = 'Confirmed' WHERE order_id = ?").run(id);
+      if (!reservePickup(connection,row)) {
+        connection.prepare("UPDATE orders SET status='Payment review required' WHERE id=?").run(id);
+        queueOrderMail(connection,id,'review');
+        return;
+      }
+      status=payment.amount<row.total?'Deposit paid':'Paid';
+      if (visit && ['Awaiting payment','Cash requested'].includes(visitStatus(visit))) connection.prepare("UPDATE appointments SET status = 'Confirmed' WHERE order_id = ?").run(id);
     } else if (!(status === 'Fulfilled' && row.status === 'Paid')) {
       return;
     }
     connection.prepare('UPDATE orders SET status = ? WHERE id = ?').run(status, id);
-    if (status === 'Paid') queueOrderMail(connection, id, 'paid');
+    if (['Deposit paid','Paid'].includes(status)) queueOrderMail(connection, id, 'paid');
     if (status === 'Fulfilled') queueOrderMail(connection, id, 'shipped');
   });
   redirect('/admin/orders/' + encodeURIComponent(id));
