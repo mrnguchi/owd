@@ -91,7 +91,7 @@ export default async function SitePage({ params, searchParams }) {
   const query = await searchParams;
   const [section, slug, subpage] = path;
   const route = path.join('/');
-  if (!path.length) return <Home cartId={(await cookies()).get('outlet_cart')?.value} />;
+  if (!path.length) return <Home />;
   if (Object.hasOwn(legacy.redirects, '/' + route)) permanentRedirect(legacy.redirects['/' + route]);
   if (Object.hasOwn(aliases, route)) permanentRedirect(aliases[route]);
   if (path.at(-1) === 'index.html') {

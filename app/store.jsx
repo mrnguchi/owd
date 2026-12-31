@@ -12,7 +12,7 @@ import { ArrowRight, CalendarDays, PackageCheck, ShoppingCart, Truck } from 'luc
 import { Picker, Sort, Gallery, Showcase } from './shop-controls';
 import CartPrompt from './cart-prompt';
 export { default as Inquiry } from './contact';
-import { db, money, products } from '../lib/db.mjs';
+import { money, products } from '../lib/db.mjs';
 import { categories, cleanHtml, plainText } from '../lib/content.mjs';
 
 import { visitMinimum, visitThreshold, visitPercent } from '../lib/appointments.mjs';
@@ -67,8 +67,7 @@ function BuyerGuides({photo}) {
   </section>;
 }
 
-export function Home({cartId}) {
-  const hasOrders=cartId && db().prepare('SELECT 1 FROM orders WHERE cart_id=? LIMIT 1').get(cartId);
+export function Home() {
   const inventory = products().filter(item => item.inventory > 0);
   const photographed = inventory.filter(item => item.images[0].startsWith('/uploads/'));
   const heroLots = [
@@ -99,7 +98,7 @@ export function Home({cartId}) {
       <Showcase slides={slides}/>
     </section>
     <div className="visitBanner"><img src="/brand/visit-calendar.png" width="64" height="64" alt=""/><div><strong>Planning a warehouse visit?</strong><p>Place your order first, then choose a time on your confirmation page. Visits are by appointment only.</p></div>
-      <nav>{hasOrders&&<a className="viewPurchases" href="/orders">View orders <ArrowRight size={16}/></a>}
+      <nav><a className="viewPurchases" href="/orders">View orders <ArrowRight size={16}/></a>
       <a href="/faq#visits">How to book <ArrowRight size={16}/></a></nav>
     </div>
     <section id="categories">
