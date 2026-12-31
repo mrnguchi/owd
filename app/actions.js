@@ -68,7 +68,7 @@ export async function placeOrder(form) {
   customer.billingSame=!separate;
   if(separate) customer.billing=billing;
   const selected=field(form,'payment');
-  const preference=manualMethods(customer.country,billing.country).find(([key])=>key===selected);
+  const preference=manualMethods(customer.country,billing.country,destination==='warehouse_pickup').find(([key])=>key===selected);
   if(preference) customer.paymentPreference=preference[1];
   const method=preference?'MANUAL':selected;
   const orderId = token();
@@ -86,7 +86,7 @@ export async function placeOrder(form) {
       || !/^[A-Z]{2}$/.test(customer.country)
       || (delivery === 'freight_review' && customer.country !== 'US')
       || (delivery !== 'warehouse_pickup' && (!customer.address || !customer.city || !customer.state || !customer.postalCode))) return 'details';
-    const inspection = delivery === 'warehouse_pickup' && form.get('inspection') === 'yes' && lines.every(({item})=>item.inventory>=visitMinimum);
+    const inspection = selected!=='CASH' && delivery === 'warehouse_pickup' && form.get('inspection') === 'yes' && lines.every(({item})=>item.inventory>=visitMinimum);
     if (form.get('inspection') === 'yes' && !inspection) return 'stock';
     const payable = inspection ? appointmentDue(quote.total) : quote.total;
     const manualOnly = delivery === 'export_coordination' || Boolean(options.offer);
@@ -201,7 +201,7 @@ export async function updateOrder(form) {
       if (options?.coupon) connection.prepare('UPDATE coupons SET usage_count = MAX(0, usage_count - 1) WHERE code = ?').run(options.coupon);
       connection.prepare("UPDATE appointments SET status = 'Cancelled' WHERE order_id = ?").run(id);
       connection.prepare("UPDATE payments SET status = 'Cancelled' WHERE order_id = ?").run(id);
-    } else if (status === 'Paid' && payment?.provider === 'MANUAL' && payment.status === 'Pending' && (!visit || ['Awaiting payment','Expired','Cancelled'].includes(visitStatus(visit)))) {
+    } else if (status === 'Paid' && payment?.provider === 'MANUAL' && payment.status === 'Pending' && (!visit || ['Awaiting payment','Confirmed','Expired','Cancelled'].includes(visitStatus(visit)))) {
       connection.prepare("UPDATE payments SET status = 'Paid', paid_at = ? WHERE order_id = ?").run(new Date().toISOString(), id);
       if (visit && visitStatus(visit)==='Awaiting payment') connection.prepare("UPDATE appointments SET status = 'Confirmed' WHERE order_id = ?").run(id);
     } else if (!(status === 'Fulfilled' && row.status === 'Paid')) {

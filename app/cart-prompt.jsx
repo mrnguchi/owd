@@ -46,12 +46,12 @@ export default function CartPrompt({product,title,price,max,threshold,percent,el
     {amount && createPortal(<dialog className="cartReview" aria-labelledby={id} ref={dialog}
       onCancel={e=>{if(lock.current)e.preventDefault()}} onClose={()=>setAmount(null)}>
       <p className="kicker">Before you add to cart</p>
-      <h2 id={id}>Payment is required for warehouse visits</h2>
+      <h2 id={id}>Warehouse visits and payment</h2>
       <p className="reviewLot">{title} × {amount}</p>
       <ul>
         <li><strong>Standard orders</strong> require full payment. Your order stays pending until payment is confirmed.</li>
         <li><strong>Eligible pickup inspections</strong> require full payment on orders under {threshold}. For orders of {threshold} or more, {percent}% is due before the visit. This payment counts toward your total.</li>
-        <li>Book on your confirmation page after placing an order. Unpaid slots are held for two hours. No walk-ins.</li>
+        <li>Book on your confirmation page after placing an order. Cash visits require staff approval and full payment on arrival. Other unpaid slots are held for two hours. No walk-ins.</li>
       </ul>
       {!eligible && <p><strong>This lot requires full payment.</strong></p>}
       <p>See our <a href="/return-refund" target="_blank" rel="noopener">returns and refund policy</a> for refund details.</p>

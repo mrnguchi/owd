@@ -79,11 +79,13 @@ export async function generateMetadata({params, searchParams}) {
      description='Page '+page+'. '+description;
    }
  }
+ if(!section) image='/brand/owd-share.jpg';
  const fullTitle=title.length>42 ? title+' | OWD' : title+' | '+brand;
+ const social=section?{title:fullTitle,description}:{title:brand,description:'Shop bulk lots of sneakers, clothing, toys and tools. Compare prices and photos before you order.'};
  return {title:{absolute:fullTitle},description,alternates:{canonical},
    ...(filtered?{robots:{index:false,follow:indexable}}:{}),
-   openGraph:{title:fullTitle,description,siteName:brand,url:canonical,type:article?'article':'website',images:[{url:image,alt:title}]},
-   twitter:{card:'summary_large_image',title:fullTitle,description,images:[image]}};
+   openGraph:{...social,siteName:brand,url:canonical,type:article?'article':'website',images:[{url:image,alt:title,...(!section?{width:1200,height:630,type:'image/jpeg'}:{})}]},
+   twitter:{card:'summary_large_image',...social,images:[image]}};
 }
 
 export default async function SitePage({ params, searchParams }) {

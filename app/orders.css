@@ -108,3 +108,6 @@
 body:has(.booking #dateMenu) .floatingChat{visibility:hidden}
 .paymentInfo{font-size:14px}
 }
+
+.visitPanel .cashOption summary{color:#ac3800;cursor:pointer;font-weight:700;list-style:none;width:fit-content;border-bottom:1px solid currentColor;padding:6px 0;font-size:15px}
+.visitPanel .cashOption button{font-size:14px;min-height:42px;padding:10px 16px}

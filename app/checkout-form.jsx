@@ -56,7 +56,7 @@ export default function CheckoutForm({regions,hosted,offer,visitDue,total,baseTo
   const [bill,setBill]=useState('US');
   const [fields,setFields]=useState({});
   const [choice,setChoice]=useState('');
-  const payments=manualMethods(country,same?country:bill);
+  const payments=manualMethods(country,same?country:bill,pickup);
   if(hosted&&!exporting)payments.push(['PAYMEGATE','PayMeGate','Continue to the hosted payment page after submitting your order.']);
   const payment=payments.find(([key])=>key===choice)||payments[0];
   const location=(prefix,code)=>[...prefix.map(key=>fields[key]),code].filter(Boolean).join(', ');
@@ -81,7 +81,7 @@ export default function CheckoutForm({regions,hosted,offer,visitDue,total,baseTo
         <h2>Delivery method</h2>
         <div className="fieldPairs">
           <Choices label="Delivery method" name="delivery" options={methods} value={delivery} choose={changeDelivery} disableFreight={country!=='US'}/>
-          {pickup&&visitDue&&<label className="wideField termsCheck"><input type="checkbox" name="inspection" value="yes" checked={inspection} onChange={e=>setInspection(e.target.checked)}/><span>Inspect before pickup. Pay {visitDue} toward your order and schedule your visit after placing the order.</span></label>}
+          {pickup&&payment[0]!=='CASH'&&visitDue&&<label className="wideField termsCheck"><input type="checkbox" name="inspection" value="yes" checked={inspection} onChange={e=>setInspection(e.target.checked)}/><span>Inspect before pickup. Pay {visitDue} toward your order and schedule your visit after placing the order.</span></label>}
           <div className="wideField" id="destination">
             <Picker onChange={changeCountry} name="country" label={pickup?'Contact country':'Country'} value={country} icon={<Globe size={19}/>} options={regions} required/>
             {blocked?<p className="destinationWarning" role="alert">We don’t ship to {countryName} at this time. Choose another destination or <a href="/contact-us" target="_blank" rel="noopener">contact our team</a> for help.</p>:
@@ -121,7 +121,7 @@ export default function CheckoutForm({regions,hosted,offer,visitDue,total,baseTo
         {[
           ['Customer',fields.name,fields.email],
           ['Shipping',methods.find(([key])=>key===delivery)[1],shippingAddress],
-          ['Payment',payment[1],payment[0]==='PAYMEGATE'?'Continue to PayMeGate after submitting.':'Contact support for instructions after ordering.'],
+          ['Payment',payment[1],payment[0]==='CASH'?payment[2]:payment[0]==='PAYMEGATE'?'Continue to PayMeGate after submitting.':'Contact support for instructions after ordering.'],
           ['Billing',same?fields.name:fields.billingName,billAddress]
         ].map(([label,title,detail])=><div key={label}><small>{label}</small><strong>{title||'Not provided'}</strong>{detail||'Not provided'}</div>)}
        </div>
@@ -136,7 +136,7 @@ export default function CheckoutForm({regions,hosted,offer,visitDue,total,baseTo
         <div><dt>{pickup?'Warehouse pickup':exporting?'Export shipping':'Standard U.S. shipping'}</dt><dd>{blocked?'Unavailable':exporting?'For review':pickup?'Free':shipping}</dd></div>
         {coupon&&<div><dt>Coupon · {coupon.code}</dt><dd>−{coupon.saved}</dd></div>}
         <div className="purchaseTotal"><dt>Total</dt><dd>{pickup||exporting?baseTotal:total}</dd></div>
-        {pickup&&inspection&&visitDue&&<div><dt>Due for inspection</dt><dd>{visitDue}</dd></div>}
+        {pickup&&payment[0]!=='CASH'&&inspection&&visitDue&&<div><dt>Due for inspection</dt><dd>{visitDue}</dd></div>}
       </dl>
       <label className="termsCheck"><input type="checkbox" name="terms" value="yes" required/><span>I accept the <a href="/return-refund" target="_blank" rel="noopener">returns and refund policy</a>. <b>*</b></span></label>
       {blocked&&<p role="alert">Shipping unavailable. <a href="#destination">Change country</a> to continue.</p>}

@@ -205,7 +205,7 @@ export function Admin({ section, id, query }) {
         const statuses = [];
         if (order.status === 'Paid') statuses.push('Fulfilled');
         if (['Pending review', 'Confirmed'].includes(order.status)) {
-          if (payment?.provider === 'MANUAL' && payment.status === 'Pending' && (!visit || ['Awaiting payment','Expired','Cancelled'].includes(visitStatus(visit)))) statuses.push('Paid');
+          if (payment?.provider === 'MANUAL' && payment.status === 'Pending' && (!visit || ['Awaiting payment','Confirmed','Expired','Cancelled'].includes(visitStatus(visit)))) statuses.push('Paid');
           if (!['Paid', 'Creating', 'Open', 'Review'].includes(payment?.status)) statuses.push('Cancelled');
         }
         const context=db().prepare('SELECT * FROM order_options WHERE order_id=?').get(id);

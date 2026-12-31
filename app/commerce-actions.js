@@ -62,7 +62,7 @@ export async function chooseSlot(form) {
   const date = read(form,'date');
   const time = read(form,'time');
   const saved = transaction(connection => {
-    const order = connection.prepare('SELECT status, items FROM orders WHERE id=? AND cart_id=?').get(id,cart);
+    const order = connection.prepare('SELECT status, items, customer FROM orders WHERE id=? AND cart_id=?').get(id,cart);
     if (!order || !['Paid','Pending review','Confirmed'].includes(order.status)) return false;
     const payment = connection.prepare('SELECT status,amount FROM payments WHERE order_id=?').get(id);
     const existing = connection.prepare('SELECT * FROM appointments WHERE order_id=?').get(id);
@@ -71,16 +71,37 @@ export async function chooseSlot(form) {
     const item = JSON.parse(order.items)[0];
     if (!item || !connection.prepare('SELECT 1 FROM products WHERE id=?').get(item.id)) return false;
     const paid = payment.status==='Paid';
+    const cash = !paid && JSON.parse(order.customer).paymentPreference==='Cash at warehouse';
     connection.prepare(`INSERT INTO appointments(order_id,product_id,start,end,expires,status,amount)
       VALUES(?,?,?,?,?,?,?) ON CONFLICT(order_id) DO UPDATE SET start=excluded.start,end=excluded.end,
       expires=excluded.expires,status=excluded.status,amount=excluded.amount`)
-      .run(id,item.id,slot.start,slot.end,new Date(Date.now()+7200000).toISOString(),paid?'Confirmed':'Awaiting payment',payment.amount);
+      .run(id,item.id,slot.start,slot.end,new Date(Date.now()+(cash?86400000:7200000)).toISOString(),paid?'Confirmed':cash?'Cash requested':'Awaiting payment',payment.amount);
     queueOrderMail(connection,id,'visit');
     queueOrderMail(connection,id,'admin_visit');
     return true;
   });
   revalidatePath('/order-confirmation/'+id);
   redirect('/order-confirmation/'+id+(saved?'?booked=1':'?issue=slot')+'#appointment');
+}
+
+export async function requestCash(form) {
+  const id=read(form,'id'), cart=(await cookies()).get('outlet_cart')?.value;
+  if(!cart || !/^[a-f0-9]{64}$/.test(id)) redirect('/orders');
+  const saved=transaction(c=>{
+    const order=c.prepare("SELECT customer,total FROM orders WHERE id=? AND cart_id=? AND status IN ('Pending review','Confirmed')").get(id,cart);
+    const visit=c.prepare('SELECT * FROM appointments WHERE order_id=?').get(id);
+    if(!order || !visit || visitStatus(visit)!=='Awaiting payment' || visit.start!==read(form,'previous') || Date.parse(visit.start)<=Date.now()) return false;
+    if(!c.prepare("UPDATE payments SET amount=? WHERE order_id=? AND provider='MANUAL' AND status='Pending'").run(order.total,id).changes) return false;
+    const customer=JSON.parse(order.customer);
+    customer.originalPreference=customer.paymentPreference;
+    customer.paymentPreference='Cash at warehouse';
+    c.prepare('UPDATE orders SET customer=? WHERE id=?').run(JSON.stringify(customer),id);
+    c.prepare("UPDATE appointments SET status='Cash requested',amount=?,expires=? WHERE order_id=?").run(order.total,new Date(Math.min(Date.parse(visit.start),Date.now()+86400000)).toISOString(),id);
+    queueOrderMail(c,id,'visit');
+    queueOrderMail(c,id,'admin_visit');
+    return true;
+  });
+  redirect('/order-confirmation/'+id+(saved?'':'?issue=cash')+'#appointment');
 }
 
 export async function clearVisit() {
@@ -142,8 +163,12 @@ export async function manageVisit(form) {
   const saved = transaction(connection => {
     const current = connection.prepare('SELECT * FROM appointments WHERE order_id=?').get(id);
     if (!current || current.start!==read(form,'previous') || Date.parse(current.start)<=Date.now()
-      || !['Confirmed','Awaiting payment'].includes(visitStatus(current))) return false;
-    if (form.get('cancel')==='yes') {
+      || !['Confirmed','Awaiting payment','Cash requested'].includes(visitStatus(current))) return false;
+    if (form.get('approveCash')==='yes') {
+      if(current.status!=='Cash requested' || !connection.prepare("SELECT 1 FROM payments WHERE order_id=? AND provider='MANUAL' AND status='Pending'").get(id)) return false;
+      connection.prepare("UPDATE appointments SET status='Confirmed' WHERE order_id=?").run(id);
+      queueOrderMail(connection,id,'visit');
+    } else if (form.get('cancel')==='yes') {
       connection.prepare("UPDATE appointments SET status='Cancelled' WHERE order_id=?").run(id);
       queueOrderMail(connection,id,'visit_cancel');
     } else {
