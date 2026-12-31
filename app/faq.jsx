@@ -15,7 +15,7 @@ function topics(threshold,percent) {
     ]],
     ['visits', 'Warehouse visits', CalendarDays, [
       ['Can I visit the warehouse before buying?', 'Visits require an order, payment and a confirmed appointment. We cannot accommodate walk-ins. Wait for confirmation before making travel plans.'],
-      ['How do I schedule a warehouse visit?', 'Place your order first. On the confirmation page, choose a weekday, select Show times and pick a time. You can also reopen your order from the homepage in the same browser. If you switched devices, contact sales with your order reference. Visits last 50 minutes and require at least 45 hours’ notice. All times are Pacific.'],
+      ['How do I schedule a warehouse visit?', 'Place your order first. On the confirmation page, open the calendar, choose an available weekday and pick a time. Submit your appointment request. You can also select View orders on the homepage in the same browser. If you switched devices, contact sales with your order reference. Visits last 50 minutes and require at least 45 hours’ notice. All times are Pacific.'],
       ['How much do I need to pay before a visit?', 'Standard orders require full payment. For eligible inspections, select Warehouse Pickup and Inspect before pickup at checkout. Orders below '+threshold+' require full payment. For orders of '+threshold+' or more, pay at least '+percent+'% before the visit. This payment counts toward your order total.'],
       ['Is my appointment confirmed when I select a time?', 'Paid orders receive confirmation when you book. Otherwise, we hold your time for two hours while awaiting payment. If the hold expires, choose another time. You can travel to the warehouse once you receive confirmation from our team.']
     ]],

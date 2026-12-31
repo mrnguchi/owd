@@ -36,7 +36,7 @@ function SubmitOrder({blocked}){
   return <button type="submit" className="jax-btn" disabled={pending||blocked}><LockKeyhole size={18}/>{pending?'Submitting…':'Submit order'}</button>
 }
 
-export default function CheckoutForm({regions,hosted,offer,visitDue,total,baseTotal,shipping,subtotal,coupon,children}){
+export default function CheckoutForm({regions,hosted,offer,visitDue,total,baseTotal,shipping,subtotal,savings,coupon,children}){
   const [delivery,setDelivery]=useState('freight_review');
   const [inspection,setInspection]=useState(false);
   const pickup=delivery==='warehouse_pickup';
@@ -131,6 +131,7 @@ export default function CheckoutForm({regions,hosted,offer,visitDue,total,baseTo
       <div className="reviewHeading"><h2>Order summary</h2><a href="/cart">Edit cart</a></div>
       {children}
       <dl>
+        {savings&&<div><dt>Holiday savings included</dt><dd>{savings}</dd></div>}
         <div><dt>Subtotal</dt><dd>{subtotal}</dd></div>
         <div><dt>{pickup?'Warehouse pickup':exporting?'Export shipping':'Standard U.S. shipping'}</dt><dd>{blocked?'Unavailable':exporting?'For review':pickup?'Free':shipping}</dd></div>
         {coupon&&<div><dt>Coupon · {coupon.code}</dt><dd>−{coupon.saved}</dd></div>}

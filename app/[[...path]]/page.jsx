@@ -8,7 +8,7 @@ import { cartLines, db, products, product } from '../../lib/db.mjs';
 import { adminSession } from '../../lib/session.mjs';
 import { Blog } from '../knowledge';
 import { Catalog, Home, Inquiry, ProductDetail, RichText } from '../store';
-import { Admin, Cart, Checkout, Confirmation, Login } from '../commerce';
+import { Admin, Cart, Checkout, Confirmation, OrderHistory, Login } from '../commerce';
 import { visitMinimum } from '../../lib/appointments.mjs';
 import legacy from '../../content/legacy-routes.json';
 
@@ -160,6 +160,7 @@ export default async function SitePage({ params, searchParams }) {
     if (path.length === 1) redirect('/admin/dashboard');
     if (path.length === 2 || (path.length === 3 && ['products', 'orders', 'coupons', 'blog'].includes(slug))) return <Admin section={slug} id={subpage} query={query} />;
   }
+  if (route === 'orders') return <OrderHistory cartId={(await cookies()).get('outlet_cart')?.value}/>;
   if (route === 'cart' || route === 'checkout' || (section === 'order-confirmation' && path.length === 2)) {
     const id = (await cookies()).get('outlet_cart')?.value;
     if (route === 'cart') return <Cart id={id} query={query} />;
@@ -169,7 +170,7 @@ export default async function SitePage({ params, searchParams }) {
       if (lines.some(({ item, quantity }) => !item || item.inventory < quantity)) redirect('/cart?issue=stock');
       return <Checkout lines={lines} query={query} id={id} />;
     }
-    const order = id && db().prepare('SELECT id, status, total, customer, items FROM orders WHERE id = ? AND cart_id = ?').get(slug, id);
+    const order = id && db().prepare('SELECT id, status, total, customer, items, created FROM orders WHERE id = ? AND cart_id = ?').get(slug, id);
     if (order) return <Confirmation order={order} query={query} />;
     notFound();
   }

@@ -102,20 +102,7 @@ footer a,footer p { color:#c7dad3; font-size:14px; margin-top:10px }
   footer>div { row-gap:28px }
 }
 
-
-
-.home .visitBanner,.visitPanel{display:flex;align-items:center;gap:22px;background:#f6f6f5;border-radius:16px;padding:24px 30px;margin:36px 0;scroll-margin-top:125px;color:#292929}
-.home .visitBanner>svg{color:#d34400;flex:none}
-.home .visitBanner strong,.visitPanel strong{font-size:20px}
-.home .visitBanner p,.visitPanel p{margin:4px 0;color:#606060;font-size:16px;line-height:1.55}
-.home .visitBanner nav{margin-left:auto;display:grid;gap:8px}
-.home .visitBanner a{display:flex;align-items:center;gap:10px;font-weight:700;color:#af3900;white-space:nowrap}
-.home .visitBanner a:hover{text-decoration:underline}
-.visitPanel{display:grid;gap:12px;max-width:760px}
-.visitPanel form{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.visitPanel input[type=date]{padding:12px;background:white;border:1px solid #ccc;border-radius:9px;font:inherit;max-width:100%}
-.visitPanel fieldset{display:flex;gap:8px;flex-wrap:wrap;border:none;padding:12px 0;min-width:0;width:100%}
-.visitPanel fieldset label{display:flex;align-items:center;gap:7px;padding:12px;background:white;border-radius:10px;cursor:pointer}
-.visitPanel label:has(input:checked){background:#bf4000;color:white}
-.visitPanel input[type=radio]{width:17px;height:17px;accent-color:#252525}
-@media(max-width:760px){.home .visitBanner{display:grid;gap:12px}.home .visitBanner nav{margin:0}.home .visitBanner a{white-space:normal}.home .visitBanner,.visitPanel{padding:18px}}
+.jax-card-media .giftRibbon{position:absolute;left:12px;top:12px;z-index:2;padding:6px 11px;border-radius:6px;background:#942f23;color:#fff;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:.025em;box-shadow:0 2px 8px #0002}
+.jax-card-price del{display:block;font-size:14px;font-weight:500;color:#737373}
+.giftDeal{color:#9b3020;font-weight:700;margin:10px 0}
+.giftDeal del{color:#737373;font-weight:500;margin-left:10px}

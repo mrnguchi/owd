@@ -49,6 +49,7 @@ export function Overview({list,query}){
  const ready=count("SELECT count(*) n FROM orders WHERE status='Paid'");
  const messages=count('SELECT count(*) n FROM messages m LEFT JOIN closed_messages c ON c.id=m.id WHERE c.id IS NULL');
  const issues=count("SELECT count(*) n FROM mail_queue WHERE status IN ('review','failed','retry')");
+ const quotes=list.filter(x=>x.active&&x.inquiryOnly&&!x.price&&!x.inventory);
  const visible=list.filter(x=>x.active&&x.price>=5000);
  const available=visible.filter(x=>x.inventory>0);
  const low=available.filter(x=>x.inventory<=3);
@@ -85,7 +86,7 @@ export function Overview({list,query}){
       <div className="deskBetween"><h2>Inventory</h2><a href="/admin/products" aria-label="Manage inventory"><ArrowRight size={18}/></a></div>
       <strong>{available.length} <small>of {visible.length} lots in stock</small></strong>
       <div className="stockBar"><i style={{width:available.length*100/(visible.length||1)+'%'}}/></div>
-      {[['Low stock',low.length,'Low stock'],['Out of stock',visible.length-available.length,'Out of stock'],['Hidden',list.length-visible.length,'Hidden']].map(([title,n,f])=><a className="stockRow" key={title} href={link('products',{filter:f})}>{title}<b>{n}</b></a>)}
+      {[['Low stock',low.length,'Low stock'],['Out of stock',visible.length-available.length,'Out of stock'],['Quote only',quotes.length,'Quote only'],['Hidden',list.length-visible.length-quotes.length,'Hidden']].map(([title,n,f])=><a className="stockRow" key={title} href={link('products',{filter:f})}>{title}<b>{n}</b></a>)}
      </section>
      <a className="deskPromo" href="/admin/coupons/new"><TicketPercent/><span>Create a coupon</span><ArrowRight size={18}/></a>
     </div>
@@ -138,11 +139,11 @@ export function Orders({query,compact=false}){
 export function Inventory({list,query}){
  const rows=list.map(x=>{
   const category=categories.find(c=>c.slug===x.categories[0])?.name||'Uncategorized';
-  const status=!x.active||x.price<5000?'Hidden':!x.inventory?'Out of stock':x.inventory<=3?'Low stock':'In stock';
+  const status=x.active&&x.inquiryOnly&&!x.price&&!x.inventory?'Quote only':!x.active||x.price<5000?'Hidden':!x.inventory?'Out of stock':x.inventory<=3?'Low stock':'In stock';
   return {url:'/admin/products/'+x.id,name:x.title,tags:[status,category,...(status==='Low stock'?['In stock']:[])],search:[x.title,x.slug,category,x.condition].join(' '),
-   cells:[<span className="deskLot" key="lot"><img loading="lazy" alt="" src={x.images[0]}/>{x.title}</span>,category,money(x.price),x.inventory,<Badge key="status" value={status}/>]}
+   cells:[<span className="deskLot" key="lot"><img loading="lazy" alt="" src={x.images[0]}/>{x.title}</span>,category,x.price?money(x.price):'On request',x.inventory,<Badge key="status" value={status}/>]}
  });
- return <Table section="products" title="Inventory" query={query} filters={['In stock','Low stock','Out of stock','Hidden',...new Set(rows.map(r=>r.tags[1]))]} headers={['Product','Category','Price','Available','Status']} rows={rows} action={<a className="deskPrimary" href="/admin/products/new"><Plus size={16}/>Add product</a>}/>
+ return <Table section="products" title="Inventory" query={query} filters={['In stock','Low stock','Out of stock','Quote only','Hidden',...new Set(rows.map(r=>r.tags[1]))]} headers={['Product','Category','Price','Available','Status']} rows={rows} action={<a className="deskPrimary" href="/admin/products/new"><Plus size={16}/>Add product</a>}/>
 }
 
 export function Library({query}){

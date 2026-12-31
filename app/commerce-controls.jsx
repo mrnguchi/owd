@@ -1,7 +1,8 @@
 import {Picker} from './shop-controls';
 import { db, money } from '../lib/db.mjs';
-import { slots, visitStatus, visitTime } from '../lib/appointments.mjs';
-import { manageVisit, chooseCoupon, chooseOffer, chooseSlot, clearVisit, deleteCoupon, saveCoupon, startPayment } from './commerce-actions';
+import VisitPicker from './visit-picker';
+import { availability, slots, visitStatus, visitTime } from '../lib/appointments.mjs';
+import { manageVisit, chooseCoupon, chooseOffer, clearVisit, deleteCoupon, saveCoupon, startPayment } from './commerce-actions';
 import { paymentsEnabled } from '../lib/paymegate.mjs';
 import { notFound } from 'next/navigation';
 
@@ -9,21 +10,8 @@ export function VisitCalendar({order,query}) {
   const visit=db().prepare('SELECT * FROM appointments WHERE order_id=?').get(order.id);
   const payment=db().prepare('SELECT status FROM payments WHERE order_id=?').get(order.id);
   if (!['Paid','Pending review','Confirmed'].includes(order.status) || !['Paid','Pending','Open'].includes(payment?.status)) return null;
-  if (visit && !['Expired','Cancelled'].includes(visitStatus(visit))) return <div id="appointment" className="visitPanel"><strong>{visit.status==='Confirmed'?'Appointment confirmed':'Time held pending payment'}</strong><p>{visitTime(visit.start)} · 50 minutes</p>{visit.status!=='Confirmed'&&<p>Payment must be confirmed by {visitTime(visit.expires)}. Wait for confirmation before traveling.</p>}</div>;
-  const date=typeof query.date==='string'?query.date:'';
-  const times=slots(date);
-  return <section className="visitPanel" id="appointment">
-    <h2>Schedule a warehouse visit</h2>
-    <p>Choose a weekday at least 45 hours ahead. Visits last 50 minutes. All times are Pacific.</p>
-    {payment.status!=='Paid'&&<p>We hold your time for two hours while we wait for payment. Please wait for confirmation before traveling.</p>}
-    {query.issue==='slot'&&<p role="alert">That time is no longer available. Choose another date or time.</p>}
-    <form method="get" action="#appointment"><label>Visit date <input type="date" name="date" defaultValue={date} required/></label><button className="jax-btn">Show times</button></form>
-    {date&&(times.length?<form action={chooseSlot}>
-      <input type="hidden" name="id" value={order.id}/><input type="hidden" name="date" value={date}/>
-      <fieldset><legend>Choose a time for {date}</legend>{times.map(t=><label key={t.value}><input type="radio" required name="time" value={t.value}/>{t.label}</label>)}</fieldset>
-      <button className="jax-btn">{payment.status==='Paid'?'Confirm appointment':'Request appointment'}</button>
-    </form>:<p>No openings on this date. Try a later weekday.</p>)}
-  </section>;
+  if (visit && !['Expired','Cancelled'].includes(visitStatus(visit))) return <div id="appointment" className="visitPanel"><img src="/brand/visit-calendar.png" alt="" width="56" height="56"/><strong>{visit.status==='Confirmed'?'Appointment confirmed':'Time held pending payment'}</strong><p>{visitTime(visit.start)} · 50 minutes</p>{visit.status!=='Confirmed'&&<p>Payment must be confirmed by {visitTime(visit.expires)}. Wait for confirmation before traveling.</p>}</div>;
+  return <VisitPicker id={order.id} paid={payment.status==='Paid'} days={availability()} issue={query.issue==='slot'}/>;
 }
 
 export function CartOptions({ options, quote, count, drawer }) {
@@ -58,12 +46,16 @@ export function OrderCommerce({ id, buyer = false, issue = false }) {
     && ['Pending', 'Open'].includes(payment.status) && paymentsEnabled() && (!visit || ['Expired','Awaiting payment','Cancelled'].includes(appointment));
   const offer = context?.offer && JSON.parse(context.offer);
   return <>
-    {customer.shippingCents>0&&<p>Standard U.S. shipping · {money(customer.shippingCents)}</p>}
-    {customer.paymentPreference&&<p>Payment preference · {customer.paymentPreference}. {buyer&&payment?.status==='Pending'&&<a href="/contact-us"><u>Contact support for payment instructions</u></a>}</p>}
-    {context?.discount > 0 && <p>Coupon {context.coupon} −{money(context.discount)}</p>}
+    {!buyer&&customer.shippingCents>0&&<p>Standard U.S. shipping · {money(customer.shippingCents)}</p>}
+    {buyer&&payment&&<div className="paymentInfo">
+      <div><span>{customer.paymentPreference||(payment.provider==='PAYMEGATE'?'PayMeGate':'Payment')}</span><strong>{payment.status} · {money(payment.amount)}</strong></div>
+      {customer.paymentPreference&&payment.status==='Pending'&&<a href="/contact-us">Get payment instructions →</a>}
+    </div>}
+    {!buyer&&customer.paymentPreference&&<p>Payment preference · {customer.paymentPreference}</p>}
+    {!buyer&&context?.discount > 0 && <p>Coupon {context.coupon} −{money(context.discount)}</p>}
     {offer && <p>Buyer offer for review{offer.value ? ' · ' + money(offer.value) : ''}{offer.message ? ' · ' + offer.message : ''}</p>}
     {visit && (!buyer || appointment==='Expired') && <p>Warehouse visit: {visitTime(visit.start)} · {appointment}. {appointment === 'Awaiting payment' && 'The slot is held until ' + visitTime(visit.expires) + '.'}</p>}
-    {payment && <p>Payment: {payment.status} · {money(payment.amount)}{payment.provider === 'PAYMEGATE' && ' via PayMeGate'}{!buyer && payment.remote_id && ' · Provider order ' + payment.remote_id}</p>}
+    {!buyer && payment && <p>Payment: {payment.status} · {money(payment.amount)}{payment.provider === 'PAYMEGATE' && ' via PayMeGate'}{!buyer && payment.remote_id && ' · Provider order ' + payment.remote_id}</p>}
     {issue && <p className="notice">The payment session is unavailable. Contact the store to review this order.</p>}
     {canPay && <form action={startPayment}><input type="hidden" name="id" value={id} /><button className="jax-btn">Pay {money(payment.amount)}</button></form>}
   </>;

@@ -23,6 +23,7 @@ export async function saveListing(form) {
   const count = read(form, 'inventory');
   const inventory = Number(count);
   const active = Number(form.has('active'));
+  const current = existing ? JSON.parse(existing.details) : {};
   const cents = Math.round(Number(price) * 100);
   const category = read(form, 'category');
   const picture = read(form, 'image', 500);
@@ -30,9 +31,9 @@ export async function saveListing(form) {
     && !picture.includes('..') && existsSync(join(process.cwd(), 'public', picture));
   const collision = db().prepare('SELECT id FROM products WHERE slug = ?').get(slug);
   if (!title || !validSlug.test(slug) || !/^\d{1,8}(?:\.\d{1,2})?$/.test(price) || !/^\d{1,7}$/.test(count)
-    || inventory > 1_000_000 || (active && cents < 5000) || (picture && !localPicture)
+    || inventory > 1_000_000 || (active && cents < 5000 && !(current.inquiryOnly && !inventory && cents===0)) || (picture && !localPicture)
     || (category && !categories.some(entry => entry.slug === category)) || (collision && collision.id !== id)) redirect(path + '?issue=details');
-  const current = existing ? JSON.parse(existing.details) : {};
+
   const images = [...new Set([picture, ...(current.images || [])].filter(Boolean))];
   const details = {
     ...current, images: images.length ? images : ['/brand/product-photo-unavailable.svg'],

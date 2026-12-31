@@ -19,7 +19,7 @@ export default async function StoreLayout({ children, params }) {
   const results = inventory.map(item => {
     const category = categories.find(entry => entry.slug === item.categories[0])?.name || 'Wholesale';
     return {
-      name: item.title, slug: item.slug, image: item.images[0], category, price: money(item.price),
+      name: item.title, slug: item.slug, image: item.images[0], category, price: item.price?money(item.price):'On request',
       key: [item.title, category, item.shortDescription, ...item.categories].join(' ').toLowerCase(),
     };
   }).sort((a,b) => a.name.localeCompare(b.name));

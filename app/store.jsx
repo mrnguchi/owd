@@ -1,3 +1,4 @@
+import { featuredOrder } from '../lib/merchandising.mjs';
 import { ShopEvent } from './analytics';
 import { categoryCopy, absolute, brand, breadcrumbs, jsonLd } from '../lib/seo.mjs';
 import Image from 'next/image';
@@ -20,7 +21,7 @@ export function RichText({ html }) {
 }
 
 export function AddToCart({ item, quantity = false }) {
-  if (item.inquiryOnly && !item.inventory) return <a className="jax-btn stockInquiry" href={'/contact-us?lot='+encodeURIComponent(item.slug)}>Check stock <ArrowRight size={16}/></a>;
+  if (item.inquiryOnly && !item.inventory) return <a className="jax-btn stockInquiry" href={'/contact-us?lot='+encodeURIComponent(item.slug)}>{item.price?'Check stock':'Get quote'} <ArrowRight size={16}/></a>;
   if (!item.inventory) return <p>Unavailable</p>;
   return <CartPrompt price={item.price} product={item.id} title={item.title} max={quantity ? Math.min(item.inventory,99) : null}
     threshold={'$'+visitThreshold/100} percent={visitPercent} eligible={item.inventory >= visitMinimum}/>;
@@ -29,12 +30,12 @@ export function AddToCart({ item, quantity = false }) {
 function ProductCard({ item }) {
   const href = '/products/' + encodeURIComponent(item.slug);
   return <article className="jax-product-card">
-    <a className="jax-card-media" href={href}><small><Images size={15}/> {item.images.length}</small><Image src={item.images[0]} alt={item.title} width={480} height={360} sizes="(max-width:640px) 94vw, (max-width:1250px) 45vw, 27vw" /></a>
+    <a className="jax-card-media" href={href}>{item.regularPrice&&<span className="giftRibbon">Holiday · 15% off</span>}<small><Images size={15}/> {item.images.length}</small><Image src={item.images[0]} alt={item.title} width={480} height={360} sizes="(max-width:640px) 94vw, (max-width:1250px) 45vw, 27vw" /></a>
         <div className="jax-card-body">
       <div className="card-meta"><span>{item.condition || 'Confirm condition'}</span>{item.inventory > 0 && <span><Check size={14}/> In stock</span>}</div>
       <h2 className="jax-card-title"><a href={href}>{item.title}</a></h2>
             <p className="summary">{plainText(item.shortDescription || item.description)}</p>
-      <div className="buy-row"><strong className="jax-card-price">{money(item.price)}</strong><AddToCart item={item} /></div>
+      <div className="buy-row"><strong className="jax-card-price">{item.regularPrice&&<del>{money(item.regularPrice)}</del>}{item.price?money(item.price):'On request'}</strong><AddToCart item={item} /></div>
     </div>
   </article>;
 }
@@ -67,7 +68,7 @@ function BuyerGuides({photo}) {
 }
 
 export function Home({cartId}) {
-  const orders=cartId?db().prepare("SELECT id FROM orders WHERE cart_id=? AND status IN ('Paid','Pending review','Confirmed') ORDER BY created DESC").all(cartId):[];
+  const hasOrders=cartId && db().prepare('SELECT 1 FROM orders WHERE cart_id=? LIMIT 1').get(cartId);
   const inventory = products().filter(item => item.inventory > 0);
   const photographed = inventory.filter(item => item.images[0].startsWith('/uploads/'));
   const heroLots = [
@@ -84,8 +85,7 @@ export function Home({cartId}) {
     const item = photographed[0];
     slides.push({ photo:item.images[0], href:'/products/'+item.slug, title:item.title });
   }
-  const featured = ['DeWalt', 'Veja', 'YETI', 'LEGO', 'Zara', 'Mixed Fishing', 'Bedding', 'Samsung'].map(prefix => photographed.find(item => item.title.startsWith(prefix === 'Fishing' ? 'Fishing Gear Liquidation' : prefix))).filter(Boolean);
-  const items = [...new Set([...featured, ...photographed, ...inventory])].slice(0,6);
+  const items = inventory.sort(featuredOrder).slice(0,6);
   const organization = {'@context':'https://schema.org','@type':'OnlineStore',name:brand,url:absolute('/'),logo:absolute('/brand/outlet-logo-transparent.png')};
   return <main className="jax-shell home">
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(organization)}}/>
@@ -98,8 +98,8 @@ export function Home({cartId}) {
       </div>
       <Showcase slides={slides}/>
     </section>
-    <div className="visitBanner"><CalendarDays size={30}/><div><strong>Planning a warehouse visit?</strong><p>Place your order first, then choose a time on your confirmation page. Visits are by appointment only.</p></div>
-      <nav>{orders.map(({id})=><a key={id} href={'/order-confirmation/'+id+'#appointment'}>Manage visit · {id.slice(0,12).toUpperCase()} <ArrowRight size={16}/></a>)}
+    <div className="visitBanner"><img src="/brand/visit-calendar.png" width="64" height="64" alt=""/><div><strong>Planning a warehouse visit?</strong><p>Place your order first, then choose a time on your confirmation page. Visits are by appointment only.</p></div>
+      <nav>{hasOrders&&<a className="viewPurchases" href="/orders">View orders <ArrowRight size={16}/></a>}
       <a href="/faq#visits">How to book <ArrowRight size={16}/></a></nav>
     </div>
     <section id="categories">
@@ -141,16 +141,19 @@ export function Catalog({ category, query }) {
     && (!search || search.split(/\s+/).every(word => [item.title, item.shortDescription, item.description, ...item.categories].join(' ').toLowerCase().includes(word)))
     && (!read('condition') || item.condition === read('condition'))
     && (!read('warehouse') || item.warehouse === read('warehouse'))
+    && (item.price>0 || (min===null && max===null))
     && (min === null || item.price >= min) && (max === null || item.price <= max));
   const entries = departments.map(([slug,name]) => [
     slug, name, eligible.filter(item=>item.categories.includes(slug)).length
   ]).sort((a,b)=>b[2]-a[2]);
   const filtered = eligible.filter(item=>!selected.length || selected.some(slug=>item.categories.includes(slug)));
   filtered.sort((a, b) => {
+    if (sort.startsWith('price_') && (!a.price || !b.price)) return Number(!a.price)-Number(!b.price);
     if (sort === 'price_asc') return a.price - b.price;
     if (sort === 'price_desc') return b.price - a.price;
     if (sort === 'name') return a.title.localeCompare(b.title);
-    return (sort === 'newest' ? 0 : Number(b.inventory > 0) - Number(a.inventory > 0) || Number(b.images[0].startsWith('/uploads/')) - Number(a.images[0].startsWith('/uploads/'))) || b.created.localeCompare(a.created);
+    if (sort === 'newest') return b.created.localeCompare(a.created);
+    return featuredOrder(a,b);
   });
   const total = Math.max(1, Math.ceil(filtered.length / 12));
   const page = Math.max(1, Math.min(total, parseInt(read('page'), 10) || 1));
@@ -224,7 +227,7 @@ export function Catalog({ category, query }) {
 export function ProductDetail({ item }) {
   const inquiry = item.inquiryOnly && !item.inventory;
   const size = item.lotSize?.match(/^([0-9,]+) (.+)$/);
-  const unitCost = size && Number(size[1].replaceAll(',', '')) > 0
+  const unitCost = item.price && size && Number(size[1].replaceAll(',', '')) > 0
     ? money(item.price / Number(size[1].replaceAll(',', ''))) + ' before freight'
     : null;
   const url = absolute('/products/'+item.slug);
@@ -250,8 +253,8 @@ export function ProductDetail({ item }) {
     <div className="jax-shell">
     <div className="lotSplit">
       <Gallery images={item.images} title={item.title}/>
-      <aside><p className="kicker">Lot overview</p><h2>{money(item.price)}</h2>
-      <dl>{[['Availability',inquiry?'Ask sales to confirm':item.inventory?item.inventory+' available':'Out of stock'],['Lot size',item.lotSize],['Cost per unit',unitCost],['Condition',item.condition||'Contact us to confirm'],['Warehouse',item.warehouse],['Standard U.S. shipping','$85 per pallet · Free at $4,900+']].filter(row=>row[1]).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
+      <aside><p className="kicker">Lot overview</p>{item.regularPrice&&<div className="giftDeal">Holiday · 15% off <del>{money(item.regularPrice)}</del></div>}<h2>{item.price?money(item.price):'On request'}</h2>
+      <dl>{[['Availability',inquiry?'Ask sales to confirm':item.inventory?item.inventory+' available':'Out of stock'],['Lot size',item.lotSize],['Cost per unit',unitCost],['Condition',item.condition||'Contact us to confirm'],['Warehouse',item.warehouse],['Standard U.S. shipping',item.price?'$85 per pallet · Free at $4,900+':'Confirm with sales']].filter(row=>row[1]).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
       <AddToCart item={item} quantity />
       <a href="/faq#visits"><CalendarDays size={18}/>Warehouse visits after checkout</a>
       {!inquiry && <a href={'/contact-us?lot='+encodeURIComponent(item.slug)}>Ask about this lot <ArrowRight size={16}/></a>}</aside>

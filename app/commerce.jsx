@@ -1,3 +1,5 @@
+import {holidaySavings} from '../lib/holiday.mjs';
+import './orders.css';
 import {OrderUpdate} from './order-update';
 import {Desk, Overview, Orders, Inventory, Library, EmailAdmin} from './desk';
 import { ShopEvent } from './analytics';
@@ -45,7 +47,7 @@ export function Cart({ id, query, drawer=false }) {
             {item?<a className="basketItem" href={'/products/'+item.slug}>
               <img src={item.images[0]} alt=""/><span><strong>{title}</strong>
               {item.sku&&<small>SKU {item.sku}</small>}<small>{item.condition||'Confirm condition'}</small>
-              <small>{item.inventory} available</small></span></a>:<strong>{title}</strong>}
+              <small>{item.inventory} available</small>{item.regularPrice&&<small>Holiday · 15% off</small>}</span></a>:<strong>{title}</strong>}
             <span className="basketUnit">{item&&money(item.price)}<small> each</small></span>
             {limit>0?<form className="stepper" action={changeCart}>
               <input type="hidden" name="product" value={productId}/>
@@ -64,12 +66,13 @@ export function Cart({ id, query, drawer=false }) {
         
       </section>
       <aside className="basketSummary">
-        <h2>Order summary</h2>
+        <h2 className="receiptHeading"><ShoppingCart size={20}/>Order summary</h2>
         <dl aria-live="polite">
+          {quote.savings>0&&<div><dt>Holiday savings included</dt><dd>{money(quote.savings)}</dd></div>}
           <div><dt>Subtotal</dt><dd>{money(quote.subtotal)}</dd></div>
           <div><dt><Truck size={16}/>{visit?'Warehouse pickup':'Standard U.S. shipping'}</dt><dd>{quote.shipping?money(quote.shipping):"Free"}</dd></div>
           {quote.shipping>0&&<div className="freightDetail"><dt>{quote.pallets} {quote.pallets===1?'pallet':'pallets'} × $85</dt><dd>Free at $4,900+</dd></div>}
-          <div><dt>Discount</dt><dd>{quote.coupon?.discount?'−':''}{money(quote.coupon?.discount||0)}</dd></div>
+          <div><dt>Coupon discount</dt><dd>{quote.coupon?.discount?'−':''}{money(quote.coupon?.discount||0)}</dd></div>
         </dl>
         {mismatch&&<p role="alert">Your visit no longer matches your cart. Restore the original lot and quantity or remove the visit.</p>}
         {drawer&&visit&&<a href="/cart">Manage warehouse visit →</a>}
@@ -92,26 +95,83 @@ export function Checkout({ lines, query, id }) {
     <a className="backCart" href="/cart"><ArrowLeft size={16}/>Back to cart</a>
     <h1>Checkout<i>.</i></h1>
       <ShopEvent name="begin_checkout" payload={{currency:'USD',value:(quote.total-quote.shipping)/100,items:lines.map(({item,quantity})=>({item_id:item.id,item_name:item.title,price:item.price/100,quantity}))}}/>
-    {query.issue && <p role="alert">{query.issue==='destination'?'We do not ship to that destination. Please choose another country.':query.issue==='slot'?<>This visit is no longer available. <a href="/cart">Review your cart</a> to update it.</>:'Check your contact details, delivery method and acceptance of the return policy.'}</p>}
+    {query.issue && <p role="alert">{query.issue==='price'?'Your subtotal changed. Please review the updated prices before placing your order.':query.issue==='destination'?'We do not ship to that destination. Please choose another country.':query.issue==='slot'?<>This visit is no longer available. <a href="/cart">Review your cart</a> to update it.</>:'Check your contact details, delivery method and acceptance of the return policy.'}</p>}
     <CheckoutForm regions={regions} hosted={paymentsEnabled()&&!options.offer} offer={!!options.offer}
       visitDue={lines.every(({item})=>item.inventory>=visitMinimum)?money(appointmentDue(quote.total-quote.shipping)):null}
-      shipping={quote.shipping?money(quote.shipping):'Free'} baseTotal={money(quote.total-quote.shipping)} total={money(quote.total)} subtotal={money(quote.subtotal)}
+      shipping={quote.shipping?money(quote.shipping):'Free'} baseTotal={money(quote.total-quote.shipping)} total={money(quote.total)} subtotal={money(quote.subtotal)} savings={quote.savings?money(quote.savings):null}
       coupon={quote.coupon?{code:quote.coupon.code,saved:money(quote.coupon.discount)}:null}>
+      <input type="hidden" name="reviewedSubtotal" value={quote.subtotal}/>
       {lines.map(({item,quantity})=><div className="reviewItem" key={item.id}>
-        <img src={item.images[0]} alt=""/><div><strong>{item.title}</strong><small>{quantity} × {money(item.price)}</small></div><strong>{money(item.price*quantity)}</strong>
+        <img src={item.images[0]} alt=""/><div><strong>{item.title}</strong>{item.regularPrice&&<small>Holiday · 15% off</small>}<small>{quantity} × {money(item.price)}</small></div><strong>{money(item.price*quantity)}</strong>
       </div>)}
     </CheckoutForm>
   </main>;
 }
 
+const placed=stamp=>new Date(stamp).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'America/Los_Angeles'});
+
+function OrderStatus({status}){
+  const tone=['Paid','Fulfilled'].includes(status)?'complete':status==='Cancelled'?'cancelled':'pending';
+  return <span className={'orderPill '+tone}>{status}</span>;
+}
+
+export function OrderHistory({cartId}){
+  const rows=cartId?db().prepare('SELECT id,created,status,items,total FROM orders WHERE cart_id=? ORDER BY created DESC').all(cartId):[];
+  const photos=new Map(rows.length?products().map(p=>[p.id,p.images[0]]):[]);
+  return <main className="jax-shell customerOrders">
+    <a className="orderBack" href="/"><ArrowLeft size={17}/> Home</a>
+    <h1>Your orders<span>.</span></h1>
+    {rows.length>0&&<p>Open an order to check payment or schedule a warehouse visit.</p>}
+    {rows.map(row=>{
+      const items=JSON.parse(row.items);
+      const photo=photos.get(items[0]?.id);
+      return <a className="historyRow" key={row.id} href={'/order-confirmation/'+row.id}>
+        {photo?<img src={photo} loading="lazy" alt=""/>:<ShoppingCart size={26}/>}
+        <div><small>{placed(row.created)} · #{row.id.slice(0,12).toUpperCase()}</small>
+          <h2>{items[0]?.title||'Wholesale order'}{items.length>1?' + '+(items.length-1)+' more':''}</h2></div>
+        <OrderStatus status={row.status}/><strong>{money(row.total)}</strong><span className="openReceipt">View order <ArrowRight size={16}/></span>
+      </a>
+    })}
+    {!rows.length&&<section className="noPurchases"><ShoppingCart size={34}/><h2>No orders in this browser</h2><p>Already placed an order? Open this page in the browser you used at checkout.</p><a className="jax-btn" href="/products">Shop inventory <ArrowRight size={16}/></a></section>}
+    <a className="orderBack" href="/contact-us">Need help finding an order? Contact sales <ArrowRight size={16}/></a>
+  </main>
+}
+
 export function Confirmation({ order, query }) {
-  const shipping=Number(JSON.parse(order.customer).shippingCents||0);
+  const customer=JSON.parse(order.customer);
+  const shipping=Number(customer.shippingCents||0);
   const paid=['Paid','Fulfilled'].includes(order.status);
-  return <main className="jax-shell page-content"><h1>Order received</h1>
-    {paid && <ShopEvent name="purchase" payload={{transaction_id:order.id.slice(0,12),currency:'USD',shipping:shipping/100,value:(order.total-shipping)/100,items:JSON.parse(order.items).map(item=>({item_id:item.id,item_name:item.title,price:item.price/100,quantity:item.quantity}))}}/>}<p>Order reference <strong>{order.id.slice(0, 12).toUpperCase()}</strong></p>
-    <p>Status: {order.status}</p><p>Total {money(order.total)}.</p><OrderCommerce id={order.id} buyer issue={query.payment === "review"} />
-    <VisitCalendar order={order} query={query}/>
-    <a href="/products">Continue browsing</a></main>;
+  const context=db().prepare('SELECT * FROM order_options WHERE order_id=?').get(order.id);
+  const delivery={warehouse_pickup:'Warehouse pickup',freight_review:'Standard freight',export_coordination:'Export coordination'}[context?.delivery];
+  const catalog=new Map(products().map(p=>[p.id,p]));
+  return <main className="jax-shell customerOrders">
+    {paid && <ShopEvent name="purchase" payload={{transaction_id:order.id.slice(0,12),currency:'USD',shipping:shipping/100,value:(order.total-shipping)/100,items:JSON.parse(order.items).map(item=>({item_id:item.id,item_name:item.title,price:item.price/100,quantity:item.quantity}))}}/>}
+    <a className="orderBack" href="/orders"><ArrowLeft size={17}/> All orders</a>
+    <div className="orderHead"><h1>{order.status==='Cancelled'?'Order cancelled':'Order received'}<span>.</span></h1><OrderStatus status={order.status}/></div>
+    <p>Order <strong>#{order.id.slice(0,12).toUpperCase()}</strong> · {placed(order.created)}</p>
+    <div className="orderSplit">
+      <section className="receiptSheet">
+        <h2>Order summary</h2>
+        {JSON.parse(order.items).map(line=>{
+          const product=catalog.get(line.id);
+          return <div className="receiptItem" key={line.id}>
+            {product?.images[0]&&<img src={product.images[0]} alt=""/>}
+            <div><strong>{line.title}</strong>{line.regularPrice&&<small>Holiday · 15% off</small>}<small>{line.quantity} × {money(line.price)}</small></div>
+            <strong>{money(line.price*line.quantity)}</strong>
+          </div>
+        })}
+        {holidaySavings(JSON.parse(order.items))>0&&<div className="costLine"><span>Holiday savings included</span>{money(holidaySavings(JSON.parse(order.items)))}</div>}
+        {context&&<div className="costLine"><span>Subtotal</span>{money(context.subtotal)}</div>}
+        {delivery&&<div className="costLine"><span>{delivery}</span>{delivery==='Export coordination'?'For review':shipping?money(shipping):'Free'}</div>}
+        {context?.discount>0&&<div className="costLine"><span>Coupon · {context.coupon}</span>−{money(context.discount)}</div>}
+        <div className="costLine receiptTotal"><strong>Total</strong><strong>{money(order.total)}</strong></div>
+        <h2 className="receiptHeading"><LockKeyhole size={19}/>Payment</h2>
+        <OrderCommerce id={order.id} buyer issue={query.payment === "review"} />
+        <a className="orderBack" href="/products">Continue shopping <ArrowRight size={16}/></a>
+      </section>
+      <VisitCalendar order={order} query={query}/>
+    </div>
+  </main>;
 }
 
 export function Login({ query }) {
@@ -160,7 +220,7 @@ export function Admin({ section, id, query }) {
             <section><h2>Billing</h2>{customer.billing?contact(customer.billing):customer.billingSame?'Same as customer':'No separate address provided'}</section>
           </div>
           <h2>{delivery||'Delivery'}</h2>{customer.notes&&<p>Notes · {customer.notes}</p>}
-          {items.map(item => <div className="line" key={item.id}><div><strong>{item.title}</strong><div>{item.quantity} × {money(item.price)}</div></div><strong>{money(item.price * item.quantity)}</strong></div>)}
+          {items.map(item => <div className="line" key={item.id}><div><strong>{item.title}</strong>{item.regularPrice&&<small> · Holiday 15% off</small>}<div>{item.quantity} × {money(item.price)}</div></div><strong>{money(item.price * item.quantity)}</strong></div>)}
           {context&&<p>Subtotal · {money(context.subtotal)}</p>}
           <OrderCommerce id={id} />
           <p><strong>Order total · {money(order.total)}</strong></p>

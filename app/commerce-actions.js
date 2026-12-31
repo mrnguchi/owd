@@ -1,6 +1,6 @@
 'use server';
 
-import { refresh } from 'next/cache';
+import { refresh, revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cartLines, db, transaction } from '../lib/db.mjs';
@@ -79,7 +79,8 @@ export async function chooseSlot(form) {
     queueOrderMail(connection,id,'admin_visit');
     return true;
   });
-  redirect('/order-confirmation/'+id+(saved?'':'?issue=slot')+'#appointment');
+  revalidatePath('/order-confirmation/'+id);
+  redirect('/order-confirmation/'+id+(saved?'?booked=1':'?issue=slot')+'#appointment');
 }
 
 export async function clearVisit() {

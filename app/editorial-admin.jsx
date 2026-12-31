@@ -16,6 +16,7 @@ export function ProductAdmin({ list, id, query }) {
       {item && <input type="hidden" name="id" value={id} />}
       <label>Title<input name="title" defaultValue={item?.title} required /></label>
       <label>Slug<input name="slug" defaultValue={item?.slug} pattern="[a-z0-9]+(-[a-z0-9]+)*" required /></label>
+      {item?.inquiryOnly&&<p>Keep price and inventory at zero for quote requests. Enter a confirmed USD price and available quantity to enable checkout.</p>}
       <label>Price (USD)<input name="price" type="number" min="0" step=".01" defaultValue={item && (item.price / 100).toFixed(2)} required /></label>
       <label>Inventory<input name="inventory" type="number" min="0" max="1000000" defaultValue={item?.inventory ?? 0} required /></label>
       <Picker name="category" label="Category" value={item?.categories[0]??''} options={[['','None'],...categories.map(c=>[c.slug,c.name])]}/>

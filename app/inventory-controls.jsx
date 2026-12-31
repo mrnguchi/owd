@@ -6,9 +6,9 @@ import Pager from "./Pager";
 
 const slides = [
   ["tools-hardware", "Power tools", "Pallet of boxed DeWalt and Milwaukee power tools", "/uploads/owd-catalog/746c006ea6b0ead1e8fc9d.webp"],
-  ["shoes", "Shoes", "White Veja sneakers", "/uploads/sync/11e1f64d1f0f7342c09bf37518aad29ded24f0dff705df08151529dacfcc503a.webp"],
-  ["clothing", "Apparel", "Assorted hoodies in neutral colors", "/uploads/owd-catalog/4b2582d120c7987c.webp"],
-  ["truckload", "Truckloads", "Warehouse rows of appliances", "/uploads/owd-catalog/8ad08a9c13a4e5e584f2da.webp"]
+  ["shoes", "Shoes", "Assorted Nike sneakers arranged in rows", "/uploads/owd-catalog/2b3a9e6790e313acef2af8.webp"],
+  ["clothing", "Clothing", "Crewneck sweatshirts in peach, mint and black", "/uploads/owd-catalog/0995beef8e0f07ec6f43ff.webp"],
+  ["truckload", "Truckloads", "Rows of tall, shrink-wrapped merchandise pallets along a warehouse aisle", "/uploads/owd-catalog/317e6e4b1ad3eb51ddce5c.webp"]
 ];
 
 export function InventorySlides({ category }) {

@@ -77,6 +77,7 @@ export async function placeOrder(form) {
     if (!lines.length || lines.some(({ item, quantity }) => !item || item.inventory < quantity)) return 'stock';
     const options = cartOptions(id, connection);
     const quote = cartQuote(lines, {...options,delivery:destination}, connection);
+    if (form.get('reviewedSubtotal')!==String(quote.subtotal)) return 'price';
     customer.shippingCents=quote.shipping;
     if (options.coupon && !quote.coupon) return 'coupon';
     const delivery = destination;
@@ -92,7 +93,7 @@ export async function placeOrder(form) {
     if (!['MANUAL', 'PAYMEGATE'].includes(method) || (method === 'PAYMEGATE' && (!paymentsEnabled() || manualOnly))) return 'details';
     const provider = payable > 0 ? method : 'NONE';
     const paid = !payable && !manualOnly;
-    const items = lines.map(({ item, quantity }) => ({ id: item.id, title: item.title, price: item.price, quantity }));
+    const items = lines.map(({ item, quantity }) => ({ id: item.id, title: item.title, price: item.price, ...(item.regularPrice?{regularPrice:item.regularPrice}:{}), quantity }));
     const reduceStock = connection.prepare('UPDATE products SET inventory = inventory - ? WHERE id = ?');
     for (const item of items) reduceStock.run(item.quantity, item.id);
     const now = new Date();
